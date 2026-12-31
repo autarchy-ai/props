@@ -1,9 +1,9 @@
 package transformation
 
 import (
-	"github.com/booleworks/logicng-go/encoding"
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/encoding"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // ExpandAMOAndEXO expands all at-most-one and exactly-one cardinality

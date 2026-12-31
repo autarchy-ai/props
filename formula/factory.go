@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/booleworks/logicng-go/configuration"
-	"github.com/booleworks/logicng-go/errorx"
+	"github.com/autarchy-ai/props/configuration"
+	"github.com/autarchy-ai/props/errorx"
 )
 
 // A Factory is the central concept of LogicNG and is always required

@@ -4,9 +4,9 @@ import (
 	"slices"
 	"sort"
 
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/graph"
-	"github.com/booleworks/logicng-go/normalform"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/graph"
+	"github.com/autarchy-ai/props/normalform"
 	"github.com/emirpasic/gods/maps/linkedhashmap"
 )
 

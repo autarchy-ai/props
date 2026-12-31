@@ -1,6 +1,6 @@
 package sat
 
-import "github.com/booleworks/logicng-go/configuration"
+import "github.com/autarchy-ai/props/configuration"
 
 // ClauseMinimization encodes the different algorithms for minimizing learnt
 // clauses on the solver.

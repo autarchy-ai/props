@@ -1,6 +1,6 @@
 package handler
 
-import "github.com/booleworks/logicng-go/event"
+import "github.com/autarchy-ai/props/event"
 
 // A Handler can be used to cancel computations.  It reacts to different kinds
 // of events.

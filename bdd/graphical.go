@@ -3,7 +3,7 @@ package bdd
 import (
 	"fmt"
 
-	"github.com/booleworks/logicng-go/graphical"
+	"github.com/autarchy-ai/props/graphical"
 )
 
 var (

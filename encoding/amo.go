@@ -3,8 +3,8 @@ package encoding
 import (
 	"math"
 
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 func amoPure(result Result, vars []f.Variable) {

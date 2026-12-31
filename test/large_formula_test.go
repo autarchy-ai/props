@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/io"
-	"github.com/booleworks/logicng-go/normalform"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/io"
+	"github.com/autarchy-ai/props/normalform"
 	"github.com/stretchr/testify/assert"
 )
 

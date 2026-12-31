@@ -4,7 +4,7 @@ import (
 	"math"
 	"slices"
 
-	f "github.com/booleworks/logicng-go/formula"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 func encodePBCBinaryMerge(result Result, lts []f.Literal, cffs []int, rhs int, config *Config) {

@@ -3,8 +3,8 @@ package model
 import (
 	"strings"
 
-	"github.com/booleworks/logicng-go/assignment"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/assignment"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // A Model represents a list of literals.

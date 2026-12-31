@@ -1,7 +1,7 @@
 package bdd
 
 import (
-	"github.com/booleworks/logicng-go/event"
+	"github.com/autarchy-ai/props/event"
 )
 
 // A NodesHandler cancels the BDD compilation dependent on the number of nodes

@@ -3,8 +3,8 @@ package formula
 import (
 	"fmt"
 
-	"github.com/booleworks/logicng-go/errorx"
-	"github.com/booleworks/logicng-go/graphical"
+	"github.com/autarchy-ai/props/errorx"
+	"github.com/autarchy-ai/props/graphical"
 )
 
 const id = "id"

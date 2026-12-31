@@ -3,7 +3,7 @@ package sat
 import (
 	"strconv"
 
-	f "github.com/booleworks/logicng-go/formula"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // GeneratePigeonHole generates a pigeonhole problem of size n and returns it

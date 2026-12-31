@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"testing"
 
-	e "github.com/booleworks/logicng-go/encoding"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/sat"
+	e "github.com/autarchy-ai/props/encoding"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/sat"
 	"github.com/stretchr/testify/assert"
 )
 

@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/io"
-	"github.com/booleworks/logicng-go/maxsat"
-	"github.com/booleworks/logicng-go/model"
-	"github.com/booleworks/logicng-go/sat"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/io"
+	"github.com/autarchy-ai/props/maxsat"
+	"github.com/autarchy-ai/props/model"
+	"github.com/autarchy-ai/props/sat"
 	"github.com/stretchr/testify/assert"
 )
 

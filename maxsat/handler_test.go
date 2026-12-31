@@ -4,10 +4,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/booleworks/logicng-go/event"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/event"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
+	"github.com/autarchy-ai/props/sat"
 	"github.com/stretchr/testify/assert"
 )
 

@@ -1,11 +1,11 @@
 package primeimplicant
 
 import (
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/normalform"
-	"github.com/booleworks/logicng-go/sat"
-	"github.com/booleworks/logicng-go/transformation"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/normalform"
+	"github.com/autarchy-ai/props/sat"
+	"github.com/autarchy-ai/props/transformation"
 )
 
 // Minimum computes a minimum-size prime implicant for the given formula.  If

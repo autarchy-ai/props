@@ -1,14 +1,14 @@
 package simplification
 
 import (
-	"github.com/booleworks/logicng-go/assignment"
-	"github.com/booleworks/logicng-go/configuration"
-	"github.com/booleworks/logicng-go/event"
-	"github.com/booleworks/logicng-go/explanation/smus"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
-	"github.com/booleworks/logicng-go/primeimplicant"
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/assignment"
+	"github.com/autarchy-ai/props/configuration"
+	"github.com/autarchy-ai/props/event"
+	"github.com/autarchy-ai/props/explanation/smus"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
+	"github.com/autarchy-ai/props/primeimplicant"
+	"github.com/autarchy-ai/props/sat"
 )
 
 // Config describes the configuration of an advanced simplifier.  It

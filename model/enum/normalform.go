@@ -1,10 +1,10 @@
 package enum
 
 import (
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
-	"github.com/booleworks/logicng-go/model/iter"
-	"github.com/booleworks/logicng-go/sat"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
+	"github.com/autarchy-ai/props/model/iter"
+	"github.com/autarchy-ai/props/sat"
 )
 
 // CanonicalCNF returns a canonical CNF of the given formula.

@@ -1,8 +1,8 @@
 package dnnf
 
 import (
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/sat"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/sat"
 )
 
 type dtree interface {

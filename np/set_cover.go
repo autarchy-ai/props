@@ -3,9 +3,9 @@ package np
 import (
 	"fmt"
 
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/maxsat"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/maxsat"
 	"github.com/emirpasic/gods/maps/hashmap"
 	"github.com/emirpasic/gods/sets/linkedhashset"
 )

@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
 	"github.com/stretchr/testify/assert"
 )
 

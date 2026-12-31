@@ -3,13 +3,13 @@ package enum
 import (
 	"math"
 
-	"github.com/booleworks/logicng-go/bdd"
-	"github.com/booleworks/logicng-go/event"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
-	"github.com/booleworks/logicng-go/model"
-	"github.com/booleworks/logicng-go/model/iter"
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/bdd"
+	"github.com/autarchy-ai/props/event"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
+	"github.com/autarchy-ai/props/model"
+	"github.com/autarchy-ai/props/model/iter"
+	"github.com/autarchy-ai/props/sat"
 )
 
 // ToBddOnFormula enumerates all models of a formula over the given variables

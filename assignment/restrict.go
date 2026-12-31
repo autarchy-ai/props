@@ -1,8 +1,8 @@
 package assignment
 
 import (
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // Restrict restricts a formula with the given assignment.  In contrast to

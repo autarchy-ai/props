@@ -1,6 +1,6 @@
 package maxsat
 
-import "github.com/booleworks/logicng-go/sat"
+import "github.com/autarchy-ai/props/sat"
 
 func encodeLadder(s *sat.CoreSolver, lits []int32) {
 	if len(lits) == 1 {

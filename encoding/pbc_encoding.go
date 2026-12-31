@@ -3,8 +3,8 @@ package encoding
 import (
 	"math"
 
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // EncodePBC encodes a pseudo-Boolean constraint to a CNF formula as a list of

@@ -1,6 +1,6 @@
 package encoding
 
-import "github.com/booleworks/logicng-go/configuration"
+import "github.com/autarchy-ai/props/configuration"
 
 type (
 	AMOEncoder        byte

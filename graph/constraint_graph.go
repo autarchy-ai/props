@@ -1,6 +1,6 @@
 package graph
 
-import f "github.com/booleworks/logicng-go/formula"
+import f "github.com/autarchy-ai/props/formula"
 
 // GenerateConstraintGraph generates a constraint graph for the given formulas.
 // The nodes of the constraint graph hold all variables of the given formulas.

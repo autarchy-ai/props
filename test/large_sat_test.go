@@ -5,14 +5,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/booleworks/logicng-go/model/count"
-	"github.com/booleworks/logicng-go/model/enum"
+	"github.com/autarchy-ai/props/model/count"
+	"github.com/autarchy-ai/props/model/enum"
 
-	"github.com/booleworks/logicng-go/assignment"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/io"
-	"github.com/booleworks/logicng-go/model"
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/assignment"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/io"
+	"github.com/autarchy-ai/props/model"
+	"github.com/autarchy-ai/props/sat"
 	"github.com/stretchr/testify/assert"
 )
 

@@ -3,8 +3,8 @@ package bdd
 import (
 	"slices"
 
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/model"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/model"
 )
 
 func bddModelEnum(bdd *BDD, variables []f.Variable) []*model.Model {

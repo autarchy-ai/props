@@ -1,4 +1,4 @@
-module github.com/booleworks/logicng-go
+module github.com/autarchy-ai/props
 
 go 1.24.0
 

@@ -3,8 +3,8 @@ package maxsat
 import (
 	"math"
 
-	"github.com/booleworks/logicng-go/configuration"
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/configuration"
+	"github.com/autarchy-ai/props/sat"
 )
 
 // Algorithm encodes the different MAX-SAT algorithms.

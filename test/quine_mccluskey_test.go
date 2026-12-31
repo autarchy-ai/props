@@ -3,14 +3,14 @@ package test
 import (
 	"testing"
 
-	"github.com/booleworks/logicng-go/model/enum"
-	"github.com/booleworks/logicng-go/simplification"
+	"github.com/autarchy-ai/props/model/enum"
+	"github.com/autarchy-ai/props/simplification"
 
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/io"
-	"github.com/booleworks/logicng-go/normalform"
-	"github.com/booleworks/logicng-go/parser"
-	"github.com/booleworks/logicng-go/sat"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/io"
+	"github.com/autarchy-ai/props/normalform"
+	"github.com/autarchy-ai/props/parser"
+	"github.com/autarchy-ai/props/sat"
 	"github.com/stretchr/testify/assert"
 )
 

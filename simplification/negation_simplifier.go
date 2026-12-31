@@ -1,9 +1,9 @@
 package simplification
 
 import (
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/normalform"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/normalform"
 )
 
 // MinimizeNegations minimizes the number of negations of the given formula by

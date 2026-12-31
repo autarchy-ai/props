@@ -1,8 +1,8 @@
 package encoding
 
 import (
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // CCIncrementalData gathers data for an incremental at-most-k cardinality

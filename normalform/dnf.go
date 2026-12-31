@@ -1,10 +1,10 @@
 package normalform
 
 import (
-	"github.com/booleworks/logicng-go/errorx"
-	"github.com/booleworks/logicng-go/event"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
+	"github.com/autarchy-ai/props/errorx"
+	"github.com/autarchy-ai/props/event"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
 )
 
 // IsDNF reports whether the given formula is in disjunctive normal form.  A

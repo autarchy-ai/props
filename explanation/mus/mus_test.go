@@ -3,10 +3,10 @@ package mus
 import (
 	"testing"
 
-	e "github.com/booleworks/logicng-go/explanation"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/io"
-	s "github.com/booleworks/logicng-go/sat"
+	e "github.com/autarchy-ai/props/explanation"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/io"
+	s "github.com/autarchy-ai/props/sat"
 	"github.com/stretchr/testify/assert"
 )
 

@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/booleworks/logicng-go/encoding"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/io"
-	"github.com/booleworks/logicng-go/normalform"
+	"github.com/autarchy-ai/props/encoding"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/io"
+	"github.com/autarchy-ai/props/normalform"
 	"github.com/stretchr/testify/assert"
 )
 

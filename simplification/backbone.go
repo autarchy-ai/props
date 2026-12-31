@@ -1,9 +1,9 @@
 package simplification
 
 import (
-	"github.com/booleworks/logicng-go/assignment"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/assignment"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/sat"
 )
 
 // PropagateBackbone simplifies the given formula by computing its backbone and

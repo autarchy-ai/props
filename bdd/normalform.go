@@ -1,10 +1,10 @@
 package bdd
 
 import (
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
-	"github.com/booleworks/logicng-go/normalform"
-	"github.com/booleworks/logicng-go/simplification"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
+	"github.com/autarchy-ai/props/normalform"
+	"github.com/autarchy-ai/props/simplification"
 )
 
 // CNF transforms a given formula into a CNF by using a BDD. The

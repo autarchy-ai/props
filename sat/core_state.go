@@ -1,6 +1,6 @@
 package sat
 
-import f "github.com/booleworks/logicng-go/formula"
+import f "github.com/autarchy-ai/props/formula"
 
 // CoreState bundles the inner state of a SAT solver and is only used for
 // serializing and de-serializing solvers.  There should be no need to use it

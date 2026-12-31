@@ -1,8 +1,8 @@
 package transformation
 
 import (
-	"github.com/booleworks/logicng-go/assignment"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/assignment"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // ExistentialQE eliminates a number of existentially quantified variables by

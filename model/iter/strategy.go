@@ -3,9 +3,9 @@ package iter
 import (
 	"math"
 
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/sat"
 
-	f "github.com/booleworks/logicng-go/formula"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 const minModels = 3

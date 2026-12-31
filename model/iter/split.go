@@ -4,10 +4,10 @@ import (
 	"math"
 	"sort"
 
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/sat"
 
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // A SplitProvider provides functionality to generate a new set of variables

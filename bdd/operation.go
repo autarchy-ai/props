@@ -3,9 +3,9 @@ package bdd
 import (
 	"math/big"
 
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
 )
 
 func (k *Kernel) satOne(r int32) int32 {

@@ -3,13 +3,13 @@ package primeimplicant
 import (
 	"slices"
 
-	"github.com/booleworks/logicng-go/event"
-	"github.com/booleworks/logicng-go/handler"
+	"github.com/autarchy-ai/props/event"
+	"github.com/autarchy-ai/props/handler"
 
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/model"
-	"github.com/booleworks/logicng-go/sat"
-	"github.com/booleworks/logicng-go/transformation"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/model"
+	"github.com/autarchy-ai/props/sat"
+	"github.com/autarchy-ai/props/transformation"
 )
 
 // CoverSort encodes the sort of the cover: Implicants or Implicates.

@@ -3,12 +3,12 @@ package sat
 import (
 	"slices"
 
-	"github.com/booleworks/logicng-go/event"
-	"github.com/booleworks/logicng-go/model"
+	"github.com/autarchy-ai/props/event"
+	"github.com/autarchy-ai/props/model"
 
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
 )
 
 const (

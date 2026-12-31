@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/booleworks/logicng-go/model/enum"
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/model/enum"
+	"github.com/autarchy-ai/props/sat"
 
-	"github.com/booleworks/logicng-go/assignment"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/assignment"
+	f "github.com/autarchy-ai/props/formula"
 	"github.com/stretchr/testify/assert"
 )
 

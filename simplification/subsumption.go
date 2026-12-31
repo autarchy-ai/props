@@ -3,11 +3,11 @@ package simplification
 import (
 	"github.com/emirpasic/gods/lists/arraylist"
 
-	"github.com/booleworks/logicng-go/errorx"
-	"github.com/booleworks/logicng-go/event"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
-	"github.com/booleworks/logicng-go/normalform"
+	"github.com/autarchy-ai/props/errorx"
+	"github.com/autarchy-ai/props/event"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
+	"github.com/autarchy-ai/props/normalform"
 	"github.com/emirpasic/gods/maps/treemap"
 	"github.com/emirpasic/gods/sets/linkedhashset"
 	"github.com/emirpasic/gods/sets/treeset"

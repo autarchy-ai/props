@@ -1,8 +1,8 @@
 package iter
 
 import (
-	"github.com/booleworks/logicng-go/configuration"
-	"github.com/booleworks/logicng-go/handler"
+	"github.com/autarchy-ai/props/configuration"
+	"github.com/autarchy-ai/props/handler"
 )
 
 // Config represents a model iteration configuration including a handler

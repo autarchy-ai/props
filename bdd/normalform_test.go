@@ -3,11 +3,11 @@ package bdd
 import (
 	"testing"
 
-	"github.com/booleworks/logicng-go/event"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/normalform"
-	"github.com/booleworks/logicng-go/randomizer"
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/event"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/normalform"
+	"github.com/autarchy-ai/props/randomizer"
+	"github.com/autarchy-ai/props/sat"
 	"github.com/stretchr/testify/assert"
 )
 

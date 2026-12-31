@@ -3,8 +3,8 @@ package sat
 import (
 	"fmt"
 
-	e "github.com/booleworks/logicng-go/encoding"
-	f "github.com/booleworks/logicng-go/formula"
+	e "github.com/autarchy-ai/props/encoding"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // GenerateNQueens generates an n-queens problem of size n and returns it as a

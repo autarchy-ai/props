@@ -5,7 +5,7 @@ import (
 	"math/rand"
 	"sort"
 
-	"github.com/booleworks/logicng-go/errorx"
+	"github.com/autarchy-ai/props/errorx"
 )
 
 type ReorderingMethod byte

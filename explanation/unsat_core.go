@@ -1,6 +1,6 @@
 package explanation
 
-import f "github.com/booleworks/logicng-go/formula"
+import f "github.com/autarchy-ai/props/formula"
 
 // UnsatCore represents an unsatisfiable core of a formula.  If the core is
 // guaranteed to be a MUS, the flag IsGuaranteedMUS is set to true.  If it is

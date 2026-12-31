@@ -1,7 +1,7 @@
 package maxsat
 
 import (
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/sat"
 )
 
 type encoder struct {
