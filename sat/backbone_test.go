@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/io"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/io"
 	"github.com/stretchr/testify/assert"
 )
 

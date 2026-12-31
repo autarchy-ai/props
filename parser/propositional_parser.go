@@ -7,8 +7,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/antlr4-go/antlr/v4"
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // PropositionalParser is a parser for LogicNG formulas.

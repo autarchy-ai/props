@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/booleworks/logicng-go/graphical"
+	"github.com/autarchy-ai/props/graphical"
 
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/parser"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/parser"
 	"github.com/stretchr/testify/assert"
 )
 

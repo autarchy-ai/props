@@ -1,6 +1,6 @@
 package normalform
 
-import "github.com/booleworks/logicng-go/event"
+import "github.com/autarchy-ai/props/event"
 
 // FactorizationHandler is a handler for CNF and DNF factorization.
 type FactorizationHandler struct {

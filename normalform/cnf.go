@@ -1,12 +1,12 @@
 package normalform
 
 import (
-	"github.com/booleworks/logicng-go/assignment"
-	"github.com/booleworks/logicng-go/configuration"
-	"github.com/booleworks/logicng-go/errorx"
-	"github.com/booleworks/logicng-go/event"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
+	"github.com/autarchy-ai/props/assignment"
+	"github.com/autarchy-ai/props/configuration"
+	"github.com/autarchy-ai/props/errorx"
+	"github.com/autarchy-ai/props/event"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
 )
 
 // CNFAlgorithm encodes the different algorithms for converting a formula to

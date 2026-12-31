@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	f "github.com/booleworks/logicng-go/formula"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 type clause struct {

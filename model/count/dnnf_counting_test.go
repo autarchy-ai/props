@@ -4,14 +4,14 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/booleworks/logicng-go/model/enum"
+	"github.com/autarchy-ai/props/model/enum"
 
-	"github.com/booleworks/logicng-go/normalform"
-	"github.com/booleworks/logicng-go/parser"
-	"github.com/booleworks/logicng-go/randomizer"
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/normalform"
+	"github.com/autarchy-ai/props/parser"
+	"github.com/autarchy-ai/props/randomizer"
+	"github.com/autarchy-ai/props/sat"
 
-	f "github.com/booleworks/logicng-go/formula"
+	f "github.com/autarchy-ai/props/formula"
 	"github.com/stretchr/testify/assert"
 )
 

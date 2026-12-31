@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	f "github.com/booleworks/logicng-go/formula"
+	f "github.com/autarchy-ai/props/formula"
 	"github.com/stretchr/testify/assert"
 )
 

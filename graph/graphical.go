@@ -3,9 +3,9 @@ package graph
 import (
 	"fmt"
 
-	"github.com/booleworks/logicng-go/graphical"
+	"github.com/autarchy-ai/props/graphical"
 
-	f "github.com/booleworks/logicng-go/formula"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 const id = "id"

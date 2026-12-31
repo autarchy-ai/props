@@ -5,8 +5,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // ReadDimacs reads a CNF from the given filename in Dimacs format.  The

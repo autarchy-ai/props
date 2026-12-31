@@ -3,8 +3,8 @@ package maxsat
 import (
 	"math"
 
-	"github.com/booleworks/logicng-go/errorx"
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/errorx"
+	"github.com/autarchy-ai/props/sat"
 )
 
 type swc struct {

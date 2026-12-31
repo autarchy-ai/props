@@ -3,12 +3,12 @@ package dnnf
 import (
 	"math/bits"
 
-	"github.com/booleworks/logicng-go/event"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
-	"github.com/booleworks/logicng-go/normalform"
-	"github.com/booleworks/logicng-go/sat"
-	"github.com/booleworks/logicng-go/simplification"
+	"github.com/autarchy-ai/props/event"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
+	"github.com/autarchy-ai/props/normalform"
+	"github.com/autarchy-ai/props/sat"
+	"github.com/autarchy-ai/props/simplification"
 	"github.com/emirpasic/gods/maps/treemap"
 )
 

@@ -1,8 +1,8 @@
 package transformation
 
 import (
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // A Substitution represents a mapping from variables to formulas.  When

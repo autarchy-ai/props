@@ -3,9 +3,9 @@ package assignment
 import (
 	"testing"
 
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/parser"
-	"github.com/booleworks/logicng-go/randomizer"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/parser"
+	"github.com/autarchy-ai/props/randomizer"
 	"github.com/stretchr/testify/assert"
 )
 

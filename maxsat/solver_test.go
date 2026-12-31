@@ -3,9 +3,9 @@ package maxsat
 import (
 	"testing"
 
-	"github.com/booleworks/logicng-go/parser"
+	"github.com/autarchy-ai/props/parser"
 
-	f "github.com/booleworks/logicng-go/formula"
+	f "github.com/autarchy-ai/props/formula"
 	"github.com/stretchr/testify/assert"
 )
 

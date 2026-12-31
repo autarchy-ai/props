@@ -3,7 +3,7 @@ package encoding
 import (
 	"slices"
 
-	f "github.com/booleworks/logicng-go/formula"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 const nullLit = "@NULL_LIT"

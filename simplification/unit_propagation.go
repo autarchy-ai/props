@@ -1,8 +1,8 @@
 package simplification
 
 import (
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/sat"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/sat"
 )
 
 // PropagateUnits performs unit propagation on the given formula. Unit

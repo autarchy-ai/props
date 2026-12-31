@@ -3,8 +3,8 @@ package encoding
 import (
 	"slices"
 
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // Normalize returns a normalized <= constraint of the given pseudo-Boolean or

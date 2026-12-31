@@ -1,7 +1,7 @@
 package iter
 
 import (
-	"github.com/booleworks/logicng-go/event"
+	"github.com/autarchy-ai/props/event"
 )
 
 // A LimitHandler can be used to cancel a model iteration depending on the

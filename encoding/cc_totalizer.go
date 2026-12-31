@@ -1,6 +1,6 @@
 package encoding
 
-import f "github.com/booleworks/logicng-go/formula"
+import f "github.com/autarchy-ai/props/formula"
 
 type bound byte
 

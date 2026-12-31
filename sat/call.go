@@ -1,11 +1,11 @@
 package sat
 
 import (
-	"github.com/booleworks/logicng-go/errorx"
-	"github.com/booleworks/logicng-go/explanation"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
-	"github.com/booleworks/logicng-go/model"
+	"github.com/autarchy-ai/props/errorx"
+	"github.com/autarchy-ai/props/explanation"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
+	"github.com/autarchy-ai/props/model"
 )
 
 // CallParams describe the parameters for a single SAT solver call.

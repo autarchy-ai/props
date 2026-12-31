@@ -1,12 +1,12 @@
 package mus
 
 import (
-	"github.com/booleworks/logicng-go/errorx"
-	"github.com/booleworks/logicng-go/event"
-	e "github.com/booleworks/logicng-go/explanation"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
-	s "github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/errorx"
+	"github.com/autarchy-ai/props/event"
+	e "github.com/autarchy-ai/props/explanation"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
+	s "github.com/autarchy-ai/props/sat"
 )
 
 // ComputeInsertionBased computes a MUS using the insertion-based algorithm.

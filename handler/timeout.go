@@ -3,7 +3,7 @@ package handler
 import (
 	"time"
 
-	"github.com/booleworks/logicng-go/event"
+	"github.com/autarchy-ai/props/event"
 )
 
 // A Timeout handler is used to cancel computations after a given time.

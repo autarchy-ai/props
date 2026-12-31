@@ -3,14 +3,14 @@ package sat
 import (
 	"testing"
 
-	"github.com/booleworks/logicng-go/assignment"
-	"github.com/booleworks/logicng-go/event"
-	"github.com/booleworks/logicng-go/model"
-	"github.com/booleworks/logicng-go/parser"
+	"github.com/autarchy-ai/props/assignment"
+	"github.com/autarchy-ai/props/event"
+	"github.com/autarchy-ai/props/model"
+	"github.com/autarchy-ai/props/parser"
 
-	"github.com/booleworks/logicng-go/explanation"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/io"
+	"github.com/autarchy-ai/props/explanation"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/io"
 	"github.com/stretchr/testify/assert"
 )
 

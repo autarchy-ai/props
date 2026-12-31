@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/booleworks/logicng-go/errorx"
+	"github.com/autarchy-ai/props/errorx"
 )
 
 // PrintSymbols gathers all symbols for Boolean and pseudo-Boolean formulas for

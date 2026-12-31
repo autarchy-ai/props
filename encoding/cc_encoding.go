@@ -1,9 +1,9 @@
 package encoding
 
 import (
-	"github.com/booleworks/logicng-go/configuration"
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/configuration"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // EncodeCC encodes a cardinality constraint to a CNF formula as a list of

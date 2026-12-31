@@ -1,7 +1,7 @@
 package encoding
 
 import (
-	f "github.com/booleworks/logicng-go/formula"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 func encodePBCSWC(result Result, lits []f.Literal, coeffs []int, rhs int) {

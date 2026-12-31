@@ -3,7 +3,7 @@ package bdd
 import (
 	"math"
 
-	"github.com/booleworks/logicng-go/errorx"
+	"github.com/autarchy-ai/props/errorx"
 )
 
 func (k *Kernel) ithVar(i int32) int32 {

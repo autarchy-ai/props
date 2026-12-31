@@ -3,13 +3,13 @@ package maxsat
 import (
 	"fmt"
 
-	"github.com/booleworks/logicng-go/configuration"
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
-	"github.com/booleworks/logicng-go/model"
-	"github.com/booleworks/logicng-go/normalform"
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/configuration"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
+	"github.com/autarchy-ai/props/model"
+	"github.com/autarchy-ai/props/normalform"
+	"github.com/autarchy-ai/props/sat"
 )
 
 // Result represents the result of a MAX-SAT computation.  It holds a flag

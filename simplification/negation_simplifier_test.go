@@ -3,10 +3,10 @@ package simplification
 import (
 	"testing"
 
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/parser"
-	"github.com/booleworks/logicng-go/randomizer"
-	"github.com/booleworks/logicng-go/sat"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/parser"
+	"github.com/autarchy-ai/props/randomizer"
+	"github.com/autarchy-ai/props/sat"
 	"github.com/stretchr/testify/assert"
 )
 

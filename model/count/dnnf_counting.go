@@ -3,14 +3,14 @@ package count
 import (
 	"math/big"
 
-	"github.com/booleworks/logicng-go/assignment"
-	"github.com/booleworks/logicng-go/dnnf"
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/graph"
-	"github.com/booleworks/logicng-go/handler"
-	"github.com/booleworks/logicng-go/normalform"
-	"github.com/booleworks/logicng-go/transformation"
+	"github.com/autarchy-ai/props/assignment"
+	"github.com/autarchy-ai/props/dnnf"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/graph"
+	"github.com/autarchy-ai/props/handler"
+	"github.com/autarchy-ai/props/normalform"
+	"github.com/autarchy-ai/props/transformation"
 )
 
 var succ = handler.Success()

@@ -1,6 +1,6 @@
 package sat
 
-import f "github.com/booleworks/logicng-go/formula"
+import f "github.com/autarchy-ai/props/formula"
 
 // FormulasOnSolver returns the current formulas on the solver.
 //

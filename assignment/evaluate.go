@@ -1,8 +1,8 @@
 package assignment
 
 import (
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // Evaluate evaluates the formula with the given assignment.  A literal not

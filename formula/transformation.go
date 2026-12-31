@@ -1,6 +1,6 @@
 package formula
 
-import "github.com/booleworks/logicng-go/handler"
+import "github.com/autarchy-ai/props/handler"
 
 // A Transformation is a function which maps a formula to another formula
 type Transformation func(Factory, Formula) Formula

@@ -3,7 +3,7 @@ package formula
 import (
 	"fmt"
 
-	"github.com/booleworks/logicng-go/errorx"
+	"github.com/autarchy-ai/props/errorx"
 )
 
 // Formula represents a Boolean (or pseudo-Boolean) formula in LogicNG.  The

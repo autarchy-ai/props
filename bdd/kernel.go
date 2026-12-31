@@ -3,10 +3,10 @@ package bdd
 import (
 	"math"
 
-	"github.com/booleworks/logicng-go/errorx"
-	"github.com/booleworks/logicng-go/event"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/handler"
+	"github.com/autarchy-ai/props/errorx"
+	"github.com/autarchy-ai/props/event"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/handler"
 )
 
 const (

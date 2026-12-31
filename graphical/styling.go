@@ -3,7 +3,7 @@ package graphical
 import (
 	"fmt"
 
-	"github.com/booleworks/logicng-go/errorx"
+	"github.com/autarchy-ai/props/errorx"
 )
 
 // Color used in graphical representations.

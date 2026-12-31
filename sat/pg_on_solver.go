@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/booleworks/logicng-go/encoding"
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/normalform"
+	"github.com/autarchy-ai/props/encoding"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/normalform"
 )
 
 type pgOnSolver struct {

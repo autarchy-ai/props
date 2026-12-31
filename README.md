@@ -1,6 +1,6 @@
 <a href="https://www.logicng.org"><img src="https://github.com/booleworks/logicng-go/blob/main/doc/logos/logicng_logo_gopher.png?raw=true" alt="logo" width="400"></a>
 
-<a href="https://pkg.go.dev/github.com/booleworks/logicng-go"><img src="https://pkg.go.dev/badge/github.com/booleworks/logicng-go.svg" alt="Go Reference"></a>
+<a href="https://pkg.go.dev/github.com/autarchy-ai/props"><img src="https://pkg.go.dev/badge/github.com/autarchy-ai/props.svg" alt="Go Reference"></a>
 [![license](https://img.shields.io/badge/license-MIT-purple?style=flat-square)]()
 
 # A Library for Creating, Manipulating, and Solving Boolean Formulas
@@ -67,7 +67,7 @@ The following code creates the Boolean Formula _A and not (B or not C)_
 programmatically.
 
 ```go
-import "github.com/booleworks/logicng-go/formula"
+import "github.com/autarchy-ai/props/formula"
 
 fac := formula.NewFactory()
 a := fac.Variable("A")
@@ -80,8 +80,8 @@ Alternatively you can just parse the formula from a string:
 
 ```go
 import (
-    "github.com/booleworks/logicng-go/formula"
-    "github.com/booleworks/logicng-go/parser" 
+    "github.com/autarchy-ai/props/formula"
+    "github.com/autarchy-ai/props/parser" 
 )
 
 fac := formula.NewFactory()
@@ -95,10 +95,10 @@ solve it with a SAT solver:
 ```go
 import (
     "fmt"
-    "github.com/booleworks/logicng-go/formula"
-    "github.com/booleworks/logicng-go/normalform"
-    "github.com/booleworks/logicng-go/parser"
-    "github.com/booleworks/logicng-go/sat"
+    "github.com/autarchy-ai/props/formula"
+    "github.com/autarchy-ai/props/normalform"
+    "github.com/autarchy-ai/props/parser"
+    "github.com/autarchy-ai/props/sat"
 )
 
 fac := formula.NewFactory()

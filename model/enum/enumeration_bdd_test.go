@@ -4,12 +4,12 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/booleworks/logicng-go/bdd"
-	"github.com/booleworks/logicng-go/event"
-	f "github.com/booleworks/logicng-go/formula"
-	"github.com/booleworks/logicng-go/model/iter"
-	"github.com/booleworks/logicng-go/parser"
-	"github.com/booleworks/logicng-go/sat"
+	"github.com/autarchy-ai/props/bdd"
+	"github.com/autarchy-ai/props/event"
+	f "github.com/autarchy-ai/props/formula"
+	"github.com/autarchy-ai/props/model/iter"
+	"github.com/autarchy-ai/props/parser"
+	"github.com/autarchy-ai/props/sat"
 	"github.com/stretchr/testify/assert"
 )
 

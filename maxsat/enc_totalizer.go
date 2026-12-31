@@ -1,6 +1,6 @@
 package maxsat
 
-import "github.com/booleworks/logicng-go/sat"
+import "github.com/autarchy-ai/props/sat"
 
 type totalizer struct {
 	totalizerIterativeLeft   [][]int32

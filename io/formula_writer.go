@@ -5,7 +5,7 @@ import (
 	"io"
 	"os"
 
-	f "github.com/booleworks/logicng-go/formula"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // WriteFormula writes the given formula to a file with the given filename. The

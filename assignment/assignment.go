@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/booleworks/logicng-go/errorx"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/errorx"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // An Assignment represents a mapping from Boolean variables to truth values

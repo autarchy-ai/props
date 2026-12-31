@@ -4,9 +4,9 @@ import (
 	"math"
 	"slices"
 
-	"github.com/booleworks/logicng-go/errorx"
-	e "github.com/booleworks/logicng-go/explanation"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/errorx"
+	e "github.com/autarchy-ai/props/explanation"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 func (s *Solver) computeUnsatCore() *e.UnsatCore {

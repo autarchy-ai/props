@@ -5,8 +5,8 @@ import (
 	"math"
 	"math/rand"
 
-	"github.com/booleworks/logicng-go/configuration"
-	f "github.com/booleworks/logicng-go/formula"
+	"github.com/autarchy-ai/props/configuration"
+	f "github.com/autarchy-ai/props/formula"
 )
 
 // Config describes the configuration of a formula randomizer with
