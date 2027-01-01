@@ -1076,6 +1076,27 @@ class EcosystemAndGuardTest(unittest.TestCase):
         )
         self.assertEqual(nested_skips, ["--skip-dirs", "sub"])
 
+    def test_guards_see_each_replacement_of_one_module(self) -> None:
+        data = {
+            "Replace": [
+                {
+                    "Old": {"Path": "example.com/old", "Version": old},
+                    "New": {"Path": new, "Version": "v2.0.0"},
+                }
+                for old, new in (("v1.0.0", "example.com/first"), ("v1.1.0", "example.com/second"))
+            ]
+        }
+        graph = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
+        with (
+            patch.object(check_licenses, "_go_mod_json", return_value=data),
+            patch.object(subprocess, "run", return_value=graph),
+        ):
+            _, replaced = check_licenses._go_resolved_modules(Path("."), download=False)
+        self.assertEqual(
+            replaced,
+            [("example.com/old", "example.com/first"), ("example.com/old", "example.com/second")],
+        )
+
     def test_go_module_errors_overrides_missing_and_trivy_only(self) -> None:
         exc = check_licenses.Exceptions(
             overrides={
