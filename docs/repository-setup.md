@@ -77,6 +77,8 @@ Dependabot proposes grouped updates to `dev` each week.
 
 The repository is one Go module at its root, so a version tag has no component name, for example `v0.1.0`.
 Release Please runs on `main` and proposes each version in a pull request.
+Below `1.0.0`, a breaking change increases only the minor version.
+The [release decision](adr/2027-01-01-releases.md) records these rules.
 
 ## License scanner
 
