@@ -50,10 +50,11 @@ PYPI_REGISTRY = "https://pypi.org/simple"
 MISSING_LOCKFILE = "incomplete_inventory:missing_lockfile"
 NON_PYPI_SOURCE = "guard_violation:non_pypi_source"
 UNSUPPORTED_DIRECTIVE = "guard_violation:unsupported_directive"
+UV_LOCK = "uv.lock"
 MANIFEST_LOCKS = {
     "Cargo.toml": ("cargo", ("Cargo.lock",)),
     "package.json": ("js", ("pnpm-lock.yaml", "package-lock.json")),
-    "pyproject.toml": ("python", ("uv.lock",)),
+    "pyproject.toml": ("python", (UV_LOCK,)),
 }
 UNKNOWN_TOKENS = frozenset({"", "UNKNOWN", "NOASSERTION", "NONE"})
 SPDX_LICENSING: Any = get_spdx_licensing()  # type: ignore[no-untyped-call]
@@ -557,7 +558,7 @@ def _go_skip_dirs(mod_file: str, all_mod_files: list[str]) -> list[str]:
         # .claude/worktrees holds untracked checkouts of other branches.
         for extra in (".venv", ".cache", ".git", ".claude/worktrees"):
             skips.extend(["--skip-dirs", extra])
-        skips.extend(["--skip-files", "uv.lock"])
+        skips.extend(["--skip-files", UV_LOCK])
     return skips
 
 
@@ -1225,7 +1226,7 @@ def check_python_sources(
     for source in sources:
         unpinned: list[str] = []
         try:
-            if source.endswith("uv.lock"):
+            if source.endswith(UV_LOCK):
                 pins, guard_findings = _parse_uv_lock(root / source)
             else:
                 pins, unpinned, guard_findings = _parse_requirements_file(root, source)
