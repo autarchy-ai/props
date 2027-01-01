@@ -1,0 +1,31 @@
+{
+  "app_id": 15368,
+  "branches": {
+    "dev": {
+      "strict": false,
+      "non_fast_forward": true,
+      "checks": [
+        {"context": "Validate", "workflow": "ci.yml", "job": "validate"},
+        {"context": "Lint PR title", "workflow": "pr-title.yml", "job": "lint-title"}
+      ]
+    },
+    "stage": {
+      "strict": true,
+      "non_fast_forward": true,
+      "merge_methods": ["merge"],
+      "checks": [
+        {"context": "Validate", "workflow": "ci.yml", "job": "validate"},
+        {"context": "Lint PR title", "workflow": "pr-title.yml", "job": "lint-title"}
+      ]
+    },
+    "main": {
+      "strict": true,
+      "non_fast_forward": true,
+      "merge_methods": ["merge"],
+      "checks": [
+        {"context": "Validate", "workflow": "ci.yml", "job": "validate"},
+        {"context": "Lint PR title", "workflow": "pr-title.yml", "job": "lint-title"}
+      ]
+    }
+  }
+}

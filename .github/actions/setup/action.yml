@@ -1,0 +1,32 @@
+name: Pinned repository tools
+description: Install the selected mise tools and the locked Python environment
+inputs:
+  tools:
+    description: Fixed tool list from the calling workflow
+    required: true
+runs:
+  using: composite
+  steps:
+    # The next step installs the selected tools, so the post step saves them, keyed by the tool list.
+    - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      with:
+        version: 2026.10.0
+        install: false
+        cache_save: ${{ github.event_name == 'push' }}
+        cache_save_post: true
+        cache_key_prefix: mise-v1-${{ inputs.tools }}
+    - name: Install selected tools
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        CI_TOOLS: ${{ inputs.tools }}
+      run: |
+        read -r -a tools <<< "$CI_TOOLS"
+        mise install "${tools[@]}"
+        mise exec -- uv sync --locked --no-build
+    - if: contains(format(' {0} ', inputs.tools), ' node ')
+      name: Select the pinned Node.js for native child processes
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      # The pinned tool installation supplies this path; no repository input enters it.
+      run: printf '%s/bin\n' "$(mise where node)" >> "$GITHUB_PATH" # zizmor: ignore[github-env]

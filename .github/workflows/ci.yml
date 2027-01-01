@@ -1,0 +1,414 @@
+name: CI
+
+on:
+  push:
+    branches: [main, stage, dev]
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+    branches: [main, stage, dev]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}${{ ((github.event.action == 'edited' && !github.event.changes.base) || ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'ci:full')) && '-metadata' || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The pinned actionlint version does not yet support $/ local references.
+permissions:
+  contents: read
+
+jobs:
+  scope:
+    name: Select required checks
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'pull_request' || ((github.event.action != 'edited' || github.event.changes.base) && ((github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'ci:full')))
+    runs-on: ubuntu-24.04
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      python: ${{ steps.plan.outputs.python }}
+      go: ${{ steps.plan.outputs.go }}
+      go_race: ${{ steps.plan.outputs.go_race }}
+      go_long: ${{ steps.plan.outputs.go_long }}
+      platforms: ${{ steps.plan.outputs.platforms }}
+      licenses: ${{ steps.plan.outputs.licenses }}
+    steps:
+      # Changes move from dev to stage, and from stage to main.
+      # Release Please also proposes the version change to main.
+      - name: Check the promotion path
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          SAME_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          case "$BASE_REF:$SAME_REPOSITORY:$HEAD_REF" in
+            dev:*) ;;
+            stage:true:dev) ;;
+            main:true:stage|main:true:release-please--branches--main--components--*) ;;
+            *) echo "A pull request to $BASE_REF cannot come from this branch." >&2; exit 1 ;;
+          esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository]
+        with:
+          tools: uv
+      - id: plan
+        env:
+          CI_BASE_REF: ${{ github.base_ref || github.ref_name }}
+          CI_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CI_FULL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
+        run: mise exec -- uv run --locked --no-build python -m scripts.ci plan
+
+  checks:
+    name: Repository checks
+    needs: [scope]
+    if: >-
+      !cancelled() &&
+      needs.scope.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository]
+        with:
+          tools: uv vale http:mermaid http:mermaid-license
+      - name: File hygiene, workflow and secret checks
+        env:
+          # The licenses job runs the full license check.
+          # blue-oak-import-guards still runs here on every pull request in under one second.
+          SKIP: blue-oak-licenses
+        run: mise exec -- uv run --locked --no-build pre-commit run --all-files
+      # Compare live rules with the target commit while checking the proposed workflows.
+      - name: Branch rules
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH_RULES_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: make branch-rules-check LIVE=1
+      - name: Prose, format and type checks
+        run: make ci-fast
+
+  early:
+    name: Early validation
+    needs: [scope, checks]
+    if: always() && needs.scope.result != 'skipped'
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          CHECKS_RESULT: ${{ needs.checks.result }}
+        run: |
+          test "$SCOPE_RESULT" = success
+          test "$CHECKS_RESULT" = success
+
+  python:
+    name: Repository tooling tests
+    needs: [scope, early]
+    if: >-
+      !cancelled() &&
+      needs.scope.result == 'success' &&
+      needs.early.result == 'success' &&
+      (needs.scope.outputs.python == 'true')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository]
+        with:
+          tools: go uv vale
+      - name: Unit tests and branch coverage
+        run: make ci-python
+      - name: Keep the coverage report for SonarCloud
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-coverage
+          path: coverage.xml
+          if-no-files-found: error
+
+  go:
+    name: Go tests
+    needs: [scope, early]
+    if: >-
+      !cancelled() &&
+      needs.scope.result == 'success' &&
+      needs.early.result == 'success' &&
+      needs.scope.outputs.go == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository]
+        with:
+          tools: go uv
+      - name: Build, short tests and coverage
+        run: make ci-go
+      - name: Keep the coverage report for SonarCloud
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-coverage
+          path: go-coverage.out
+          if-no-files-found: error
+
+  go_race:
+    name: Go race detector
+    needs: [scope, early]
+    if: >-
+      !cancelled() &&
+      needs.scope.result == 'success' &&
+      needs.early.result == 'success' &&
+      needs.scope.outputs.go_race == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository]
+        with:
+          tools: go uv
+      - name: Short tests with the race detector
+        run: make ci-go-race
+
+  go_long:
+    name: Long Go tests
+    needs: [scope, early]
+    if: >-
+      !cancelled() &&
+      needs.scope.result == 'success' &&
+      needs.early.result == 'success' &&
+      needs.scope.outputs.go_long == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository]
+        with:
+          tools: go uv
+      - name: All tests and coverage
+        run: make ci-go-long
+      - name: Keep the coverage report for SonarCloud
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-long-coverage
+          path: go-long-coverage.out
+          if-no-files-found: error
+
+  platforms:
+    name: Go tests on macOS and Windows
+    needs: [scope, early]
+    if: >-
+      !cancelled() &&
+      needs.scope.result == 'success' &&
+      needs.early.result == 'success' &&
+      needs.scope.outputs.platforms == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository]
+        with:
+          tools: go uv
+      - name: Build
+        run: mise exec -- go build ./...
+      - name: Short tests
+        run: mise exec -- go test -mod=readonly -short -count=1 ./...
+
+  sonarcloud:
+    name: ${{ ((github.event.action == 'edited' && !github.event.changes.base) || ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'ci:full')) && 'Ignored metadata analysis' || 'SonarCloud' }}
+    needs: [scope, early, python, go, go_long]
+    if: >-
+      !cancelled() &&
+      needs.scope.result == 'success' &&
+      needs.early.result == 'success' &&
+      (needs.python.result == 'success' || needs.scope.outputs.python == 'false') &&
+      (needs.go.result == 'success' || needs.scope.outputs.go == 'false') &&
+      (needs.go_long.result == 'success' || needs.scope.outputs.go_long == 'false')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository]
+        with:
+          tools: go uv
+      - name: Select pinned runtimes for dependency analysis
+        # The setup action installs the pinned Go and Python environments.
+        run: |
+          printf '%s/bin\n' "$(mise where go)" >> "$GITHUB_PATH" # zizmor: ignore[github-env]
+          printf '%s/.venv/bin\n' "$GITHUB_WORKSPACE" >> "$GITHUB_PATH" # zizmor: ignore[github-env]
+      - if: needs.python.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python-coverage
+      - if: needs.go.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-coverage
+      - if: needs.go_long.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-long-coverage
+      - name: Analyze and require the quality gate
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  codeql:
+    needs: [early]
+    if: "!cancelled() && needs.early.result == 'success'"
+    uses: ./.github/workflows/codeql.yml # zizmor: ignore[self-repository]
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+
+  licenses:
+    name: Dependency license allowlist
+    timeout-minutes: 20
+    needs: [scope, early]
+    if: >-
+      !cancelled() &&
+      needs.scope.result == 'success' &&
+      needs.early.result == 'success' &&
+      needs.scope.outputs.licenses == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository]
+        with:
+          tools: go uv
+      - name: Build the repository license scanner
+        run: make .cache/bin/trivy
+      - name: Check Blue Oak Council allowlist
+        run: |
+          mkdir -p .cache/license-check
+          mise exec -- uv run --locked --no-build python -m scripts.check_licenses --download-go --fetch-metadata --format json > .cache/license-check/report.json
+          jq -e --arg revision "$GITHUB_SHA" '.source_revision == $revision and .finding_count == 0' .cache/license-check/report.json
+      - name: Retain license inventory and decisions
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-license-decisions
+          path: .cache/license-check/
+          if-no-files-found: error
+
+  # Any failed gate job fails Validate, so stop the remaining jobs at the first failure.
+  # Each cancel job waits on one gate without a runner and starts only if that gate fails.
+  # The called workflow runs no repository code and holds the only actions:write grant.
+  cancel_after_scope:
+    needs: [scope]
+    if: failure()
+    uses: ./.github/workflows/cancel-run.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: write
+
+  cancel_after_checks:
+    needs: [checks]
+    if: failure()
+    uses: ./.github/workflows/cancel-run.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: write
+
+  cancel_after_python:
+    needs: [python]
+    if: failure()
+    uses: ./.github/workflows/cancel-run.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: write
+
+  cancel_after_go:
+    needs: [go]
+    if: failure()
+    uses: ./.github/workflows/cancel-run.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: write
+
+  cancel_after_go_race:
+    needs: [go_race]
+    if: failure()
+    uses: ./.github/workflows/cancel-run.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: write
+
+  cancel_after_go_long:
+    needs: [go_long]
+    if: failure()
+    uses: ./.github/workflows/cancel-run.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: write
+
+  cancel_after_platforms:
+    needs: [platforms]
+    if: failure()
+    uses: ./.github/workflows/cancel-run.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: write
+
+  cancel_after_sonarcloud:
+    needs: [sonarcloud]
+    if: failure()
+    uses: ./.github/workflows/cancel-run.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: write
+
+  cancel_after_early:
+    needs: [early]
+    if: failure()
+    uses: ./.github/workflows/cancel-run.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: write
+
+  cancel_after_codeql:
+    needs: [codeql]
+    if: failure()
+    uses: ./.github/workflows/cancel-run.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: write
+
+  cancel_after_licenses:
+    needs: [licenses]
+    if: failure()
+    uses: ./.github/workflows/cancel-run.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: write
+
+  validate:
+    # A manual run cannot report the required check name.
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Manual validation' || ((github.event.action == 'edited' && !github.event.changes.base) || ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'ci:full')) && 'Ignored metadata change' || 'Validate' }}
+    needs: [scope, checks, python, go, go_race, go_long, platforms, early, codeql, licenses, sonarcloud]
+    if: always() && needs.scope.result != 'skipped'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository]
+        with:
+          tools: uv
+      - name: Require every selected gate and CodeQL completion
+        env:
+          CI_PLAN: ${{ needs.scope.outputs.plan }}
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: mise exec -- uv run --locked --no-build python -m scripts.ci verify

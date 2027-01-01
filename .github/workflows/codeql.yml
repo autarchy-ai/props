@@ -1,0 +1,112 @@
+name: CodeQL
+
+on:
+  workflow_call:
+    outputs:
+      result:
+        description: Verified completion of all applicable analyses
+        value: ${{ jobs.complete.outputs.result }}
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  languages:
+    name: Find languages
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.find.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Pull requests and pushes to dev analyze only the changed languages.
+      # Promotions and the weekly run analyze every language.
+      # CodeQL supports no build-less mode for Go, so Go uses autobuild.
+      - id: find
+        name: List the languages to analyze, with their build modes
+        env:
+          BASE_REF: ${{ github.base_ref || github.ref_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          FULL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
+        run: |
+          every=true
+          if [ "$BASE_REF" = dev ] && [ "$FULL" != true ] && files=$(git diff --no-renames --name-only "$BASE...HEAD" --); then
+            every=false
+            if grep -qE '^\.github/(workflows/codeql\.yml|actions/setup/)' <<< "$files"; then every=true; fi
+          fi
+          # Git puts an unusual file name in quotation marks.
+          changed() { [ "$every" = true ] || grep -qE "($1)\"?\$" <<< "$files"; }
+          languages=()
+          # Drain each inventory: grep -q can SIGPIPE git and hide languages with pipefail.
+          if changed '\.go|(^|/)go\.(mod|sum|work)' && git ls-files -- '*.go' ':!:tools/**' | grep . > /dev/null; then languages+=('{"language":"go","build-mode":"autobuild"}'); fi
+          if changed '\.py' && git ls-files -- '*.py' | grep . > /dev/null; then languages+=('{"language":"python","build-mode":"none"}'); fi
+          echo "matrix=[$(IFS=,; echo "${languages[*]}")]" >> "$GITHUB_OUTPUT"
+
+  analyze:
+    name: Analyze
+    needs: [languages]
+    if: >-
+      !cancelled() &&
+      needs.languages.result == 'success' &&
+      (needs.languages.outputs.matrix != '[]')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      security-events: write
+      # The CodeQL action reads the workflow run, which a private repository allows only with this permission.
+      actions: read
+    env:
+      # The Go extractor reads 32 files at the same time by default, and the ram input does not limit it.
+      # That exhausts the memory of a hosted runner.
+      CODEQL_EXTRACTOR_GO_MAX_GOROUTINES: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.languages.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Go autobuild needs Go.
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository]
+        with:
+          tools: ${{ matrix.language == 'go' && 'go uv' || 'uv' }}
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+          # A fixed cap leaves room for the build and the runner.
+          ram: 4096
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
+          ram: 4096
+
+  complete:
+    name: CodeQL completion
+    needs: [languages, analyze]
+    if: always()
+    runs-on: ubuntu-24.04
+    outputs:
+      result: ${{ steps.verify.outputs.result }}
+    steps:
+      - id: verify
+        name: Require all applicable analyses
+        env:
+          LANGUAGES_RESULT: ${{ needs.languages.result }}
+          MATRIX: ${{ needs.languages.outputs.matrix }}
+          ANALYZE_RESULT: ${{ needs.analyze.result }}
+        run: |
+          test "$LANGUAGES_RESULT" = success
+          test -n "$MATRIX"
+          if [ "$MATRIX" = '[]' ]; then
+            test "$ANALYZE_RESULT" = skipped
+          else
+            test "$ANALYZE_RESULT" = success
+          fi
+          echo "result=success" >> "$GITHUB_OUTPUT"

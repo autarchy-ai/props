@@ -1,0 +1,24 @@
+# Tool runtimes for repository checks.
+min_version = "2026.10.0"
+
+[settings]
+exec_auto_install = false
+lockfile = true
+
+[tools]
+go = "1.27.5"
+uv = "0.12.22"
+vale = "3.24.0"
+
+# Documentation reader assets, verified against the pinned SHA-256 digests.
+[tools."http:mermaid"]
+version = "11.12.0"
+url = "https://cdn.jsdelivr.net/npm/mermaid@{{ version }}/dist/mermaid.min.js"
+checksum = "sha256:07e37dfa97b337ccc85365d57eddf99b9706f09db3b59b260d0333b23b343c4b"
+bin = "mermaid.min.js"
+
+[tools."http:mermaid-license"]
+version = "11.12.0"
+url = "https://cdn.jsdelivr.net/npm/mermaid@{{ version }}/LICENSE"
+checksum = "sha256:ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80"
+bin = "mermaid.LICENSE"

@@ -1,0 +1,197 @@
+{
+  "schema": "autarchy.license-exceptions/v1",
+  "verified_spdx_overrides": [
+    {
+      "ecosystem": "python",
+      "package": "colorama",
+      "version": "0.4.6",
+      "spdx": "BSD-3-Clause",
+      "reason": "Verified upstream LICENSE.txt at 0.4.6."
+    },
+    {
+      "ecosystem": "python",
+      "package": "ghp-import",
+      "version": "2.1.0",
+      "spdx": "Apache-2.0",
+      "reason": "Verified installed LICENSE text (Apache-2.0)."
+    },
+    {
+      "ecosystem": "python",
+      "package": "jinja2",
+      "version": "3.1.6",
+      "spdx": "BSD-3-Clause",
+      "reason": "Verified installed LICENSE.txt (BSD-3-Clause)."
+    },
+    {
+      "ecosystem": "python",
+      "package": "markdown-it-py",
+      "version": "4.4.0",
+      "spdx": "MIT",
+      "reason": "Verified installed LICENSE text (MIT)."
+    },
+    {
+      "ecosystem": "python",
+      "package": "mdurl",
+      "version": "0.1.2",
+      "spdx": "MIT",
+      "reason": "Verified installed LICENSE text (MIT)."
+    },
+    {
+      "ecosystem": "python",
+      "package": "mergedeep",
+      "version": "1.3.4",
+      "spdx": "MIT",
+      "reason": "Verified installed LICENSE text (MIT)."
+    },
+    {
+      "ecosystem": "python",
+      "package": "nodeenv",
+      "version": "1.12.0",
+      "spdx": "BSD-3-Clause",
+      "reason": "Verified installed LICENSE text (BSD-3-Clause)."
+    },
+    {
+      "ecosystem": "go",
+      "package": "github.com/spdx/tools-golang",
+      "version": "v0.5.7",
+      "spdx": "Apache-2.0 OR GPL-2.0-or-later",
+      "reason": "Verified upstream LICENSE.code at v0.5.7, SHA-256 e914fb1f3927226e04b0438e0b541b3c6e3c65de4d64aa8f5cdaa803f05448fd. This corrects scanner metadata only; the allowlist and scoped approvals still apply."
+    },
+    {
+      "ecosystem": "go",
+      "package": "github.com/xi2/xz",
+      "version": "v0.0.0-20171230120015-48954b6210f8",
+      "spdx": "LicenseRef-Public-Domain",
+      "reason": "Verified upstream LICENSE at v0.0.0-20171230120015-48954b6210f8, SHA-256 5c640056d513f276d56635af7a0bed81cb7eac02a31b6e56d40c416557a8d8ce. This corrects scanner metadata only; the allowlist and scoped approvals still apply."
+    },
+    {
+      "ecosystem": "go",
+      "package": "github.com/segmentio/asm",
+      "version": "v1.2.1",
+      "spdx": "MIT-0",
+      "reason": "Verified GOMODCACHE LICENSE text (MIT No Attribution, Blue Oak Bronze)."
+    }
+  ],
+  "scoped_exceptions": [
+    {
+      "ecosystem": "python",
+      "roots": [
+        "uv.lock"
+      ],
+      "package": "pathspec",
+      "version": "1.1.1",
+      "license": "Mozilla Public License 2.0 (MPL 2.0)",
+      "reason": "Dev-only unmodified PyPI wheel; registry-source guard enforced."
+    },
+    {
+      "ecosystem": "go",
+      "roots": [
+        "tools/trivy"
+      ],
+      "package": "github.com/cyphar/filepath-securejoin",
+      "version": "v0.7.0",
+      "license": "MPL-2.0",
+      "reason": "Owner approval: unmodified internal scanner only. The module guards refuse a replacement and refuse Trivy in other modules."
+    },
+    {
+      "ecosystem": "go",
+      "roots": [
+        "tools/trivy"
+      ],
+      "package": "github.com/hashicorp/aws-sdk-go-base/v2",
+      "version": "v2.0.0-beta.74",
+      "license": "MPL-2.0",
+      "reason": "Owner approval: unmodified internal scanner only. The module guards refuse a replacement and refuse Trivy in other modules."
+    },
+    {
+      "ecosystem": "go",
+      "roots": [
+        "tools/trivy"
+      ],
+      "package": "github.com/hashicorp/errwrap",
+      "version": "v1.1.0",
+      "license": "MPL-2.0",
+      "reason": "Owner approval: unmodified internal scanner only. The module guards refuse a replacement and refuse Trivy in other modules."
+    },
+    {
+      "ecosystem": "go",
+      "roots": [
+        "tools/trivy"
+      ],
+      "package": "github.com/hashicorp/go-cleanhttp",
+      "version": "v0.5.2",
+      "license": "MPL-2.0",
+      "reason": "Owner approval: unmodified internal scanner only. The module guards refuse a replacement and refuse Trivy in other modules."
+    },
+    {
+      "ecosystem": "go",
+      "roots": [
+        "tools/trivy"
+      ],
+      "package": "github.com/hashicorp/go-getter",
+      "version": "v1.8.10",
+      "license": "MPL-2.0",
+      "reason": "Owner approval: unmodified internal scanner only. The module guards refuse a replacement and refuse Trivy in other modules."
+    },
+    {
+      "ecosystem": "go",
+      "roots": [
+        "tools/trivy"
+      ],
+      "package": "github.com/hashicorp/go-multierror",
+      "version": "v1.1.1",
+      "license": "MPL-2.0",
+      "reason": "Owner approval: unmodified internal scanner only. The module guards refuse a replacement and refuse Trivy in other modules."
+    },
+    {
+      "ecosystem": "go",
+      "roots": [
+        "tools/trivy"
+      ],
+      "package": "github.com/hashicorp/go-uuid",
+      "version": "v1.0.4",
+      "license": "MPL-2.0",
+      "reason": "Owner approval: unmodified internal scanner only. The module guards refuse a replacement and refuse Trivy in other modules."
+    },
+    {
+      "ecosystem": "go",
+      "roots": [
+        "tools/trivy"
+      ],
+      "package": "github.com/hashicorp/go-version",
+      "version": "v1.9.0",
+      "license": "MPL-2.0",
+      "reason": "Owner approval: unmodified internal scanner only. The module guards refuse a replacement and refuse Trivy in other modules."
+    },
+    {
+      "ecosystem": "go",
+      "roots": [
+        "tools/trivy"
+      ],
+      "package": "github.com/hashicorp/golang-lru/v2",
+      "version": "v2.0.7",
+      "license": "MPL-2.0",
+      "reason": "Owner approval: unmodified internal scanner only. The module guards refuse a replacement and refuse Trivy in other modules."
+    },
+    {
+      "ecosystem": "go",
+      "roots": [
+        "tools/trivy"
+      ],
+      "package": "github.com/hashicorp/hcl/v2",
+      "version": "v2.25.0",
+      "license": "MPL-2.0",
+      "reason": "Owner approval: unmodified internal scanner only. The module guards refuse a replacement and refuse Trivy in other modules."
+    },
+    {
+      "ecosystem": "go",
+      "roots": [
+        "tools/trivy"
+      ],
+      "package": "github.com/xi2/xz",
+      "version": "v0.0.0-20171230120015-48954b6210f8",
+      "license": "LicenseRef-Public-Domain",
+      "reason": "Owner approval: exact upstream public-domain dedication, for the internal scanner only, with jurisdiction uncertainty. The module guards refuse Trivy in other modules. LICENSE SHA-256 5c640056d513f276d56635af7a0bed81cb7eac02a31b6e56d40c416557a8d8ce."
+    }
+  ]
+}

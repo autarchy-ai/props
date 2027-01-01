@@ -1,0 +1,28 @@
+# MkDocs finds each document in docs_dir. Do not add a nav setting or a list of documents.
+site_name: Props documentation
+repo_url: https://github.com/autarchy-ai/props
+edit_uri: ''
+docs_dir: docs
+site_dir: .cache/docs-site
+use_directory_urls: false
+theme:
+  name: readthedocs
+  highlightjs: false
+  navigation_depth: 4
+plugins:
+  - search
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: false
+extra_css:
+  - assets/documentation.css
+extra_javascript:
+  - assets/mermaid.min.js
+hooks:
+  - scripts/docs_hooks.py
+validation:
+  links:
+    not_found: warn
+    anchors: warn
+    unrecognized_links: warn

@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Pins grndctl and its dependencies for the Ground Control Phase E workflow.",
+  "dependencies": {
+    "grndctl": "file:grndctl-1.13.1.tgz"
+  }
+}

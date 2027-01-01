@@ -1,0 +1,50 @@
+fail_fast: true
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-symlinks
+      - id: detect-private-key
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+        files: ^\.github/workflows/.*\.ya?ml$
+
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.31.1
+    hooks:
+      - id: zizmor
+        files: ^\.github/(workflows/.*\.ya?ml|actions/.*/action\.ya?ml)$
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      - id: blue-oak-licenses
+        name: check dependency licenses against Blue Oak Council list
+        entry: make license-check
+        language: system
+        pass_filenames: false
+        files: (^|/)(Cargo\.(toml|lock)|go\.(mod|sum)|package(-lock)?\.json|pnpm-lock\.yaml|pyproject\.toml|uv\.lock|[^/]*requirements[^/]*\.(txt|lock|in))$|^\.github/(blue-oak-list|license-exceptions)\.json$|^scripts/(check_licenses|strict_files)\.py$|^tools/bin/trivy$
+      - id: blue-oak-import-guards
+        name: check license isolation and manifest coverage guards
+        entry: mise exec -- uv run --locked --no-build python -m scripts.check_licenses --guards-only
+        language: system
+        pass_filenames: false
+        files: \.py$|(^|/)(Cargo\.(toml|lock)|package\.json|pyproject\.toml|[^/]*requirements[^/]*\.in)$

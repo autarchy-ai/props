@@ -7,3 +7,23 @@
 # vim swap files
 *.swp
 
+# Local configuration and credentials
+.env
+.env.*
+*.env
+*.env.*
+.envs/
+.mcp.json
+
+# Check output
+.cache/
+.venv/
+__pycache__/
+*.py[cod]
+.coverage
+.coverage.*
+coverage.xml
+/go-coverage.out
+/go-long-coverage.out
+node_modules/
+tools/grndctl/*.tgz

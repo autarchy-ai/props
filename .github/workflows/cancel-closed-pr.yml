@@ -1,0 +1,45 @@
+name: Cancel closed pull request CI
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main, stage, dev]
+
+permissions: {}
+
+jobs:
+  cancel:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel unfinished CI for this pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          CLOSED_AT: ${{ github.event.pull_request.closed_at }}
+        run: |
+          set -euo pipefail
+          runs=$(gh api --paginate --method GET "repos/$REPO/actions/workflows/ci.yml/runs" \
+            -f event=pull_request -f branch="$HEAD_BRANCH" -f head_sha="$HEAD_SHA" -F per_page=100 |
+            jq -r --arg head "$HEAD_SHA" --arg branch "$HEAD_BRANCH" --arg repo "$REPO" \
+              --arg closed "$CLOSED_AT" '.workflow_runs[] |
+              select(.status != "completed" and .event == "pull_request" and
+                .head_sha == $head and .head_branch == $branch and
+                .head_repository.full_name == $repo and .created_at <= $closed) | .id')
+          cancel_run() {
+            if ! gh run cancel "$@" --repo "$REPO"; then
+              test "$(gh api "repos/$REPO/actions/runs/$1" --jq '.status')" = completed
+            fi
+          }
+          for run in $runs; do
+            cancel_run "$run"
+            sleep 5
+            if test "$(gh api "repos/$REPO/actions/runs/$run" --jq '.status')" != completed; then
+              cancel_run "$run" --force
+            fi
+          done
