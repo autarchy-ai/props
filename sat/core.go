@@ -393,8 +393,13 @@ func (m *CoreSolver) Solve(hdl handler.Handler) (f.Tristate, handler.State) {
 		return f.TristateFalse, succ
 	}
 	status := f.TristateUndef
+	var state handler.State
 	for status == f.TristateUndef {
-		status, _ = m.search(hdl)
+		status, state = m.search(hdl)
+		if !state.Success {
+			m.cancelUntil(0)
+			return f.TristateUndef, state
+		}
 	}
 
 	if m.config.ProofGeneration && len(m.assumptions) == 0 {
