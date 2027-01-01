@@ -495,7 +495,7 @@ class WorkflowGateTest(unittest.TestCase):
 
     def test_go_tests_read_the_git_lfs_test_data(self) -> None:
         jobs = workflow("ci.yml")["jobs"]
-        for lane in ("go", "go_long", "platforms"):
+        for lane in ("go", "go_race", "go_long", "platforms"):
             self.assertIs(jobs[lane]["steps"][0]["with"]["lfs"], True, lane)
 
 

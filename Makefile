@@ -121,16 +121,23 @@ ci-python: ci-guard
 	$(PYTHON) -m coverage report
 
 # CI measures the coverage of the whole module, because many tests are in other packages.
+# The race detector has its own lane, because race mode needs atomic coverage counters.
+# Those counters make the solver tests more than ten times slower.
+GO_COVERAGE = -covermode=set -coverpkg=./...
 .PHONY: ci-go
 ci-go: ci-guard
 	$(MISE) exec -- go build -mod=readonly ./...
-	$(MISE) exec -- go test -mod=readonly -short -race -shuffle=on -timeout=40m \
-		-covermode=atomic -coverpkg=./... -coverprofile=go-coverage.out ./...
+	$(MISE) exec -- go test -mod=readonly -short -shuffle=on -timeout=20m \
+		$(GO_COVERAGE) -coverprofile=go-coverage.out ./...
+
+.PHONY: ci-go-race
+ci-go-race: ci-guard
+	$(MISE) exec -- go test -mod=readonly -short -race -shuffle=on -timeout=40m ./...
 
 .PHONY: ci-go-long
 ci-go-long: ci-guard
 	$(MISE) exec -- go test -mod=readonly -timeout=80m \
-		-covermode=atomic -coverpkg=./... -coverprofile=go-long-coverage.out ./...
+		$(GO_COVERAGE) -coverprofile=go-long-coverage.out ./...
 
 .PHONY: ci-check
 ci-check: ci-guard

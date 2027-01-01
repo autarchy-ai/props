@@ -27,6 +27,7 @@ jobs:
       plan: ${{ steps.plan.outputs.plan }}
       python: ${{ steps.plan.outputs.python }}
       go: ${{ steps.plan.outputs.go }}
+      go_race: ${{ steps.plan.outputs.go_race }}
       go_long: ${{ steps.plan.outputs.go_long }}
       platforms: ${{ steps.plan.outputs.platforms }}
       licenses: ${{ steps.plan.outputs.licenses }}
@@ -147,7 +148,7 @@ jobs:
       - uses: ./.github/actions/setup # zizmor: ignore[self-repository]
         with:
           tools: go uv
-      - name: Build, short tests, race detector and coverage
+      - name: Build, short tests and coverage
         run: make ci-go
       - name: Keep the coverage report for SonarCloud
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -155,6 +156,27 @@ jobs:
           name: go-coverage
           path: go-coverage.out
           if-no-files-found: error
+
+  go_race:
+    name: Go race detector
+    needs: [scope, early]
+    if: >-
+      !cancelled() &&
+      needs.scope.result == 'success' &&
+      needs.early.result == 'success' &&
+      needs.scope.outputs.go_race == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository]
+        with:
+          tools: go uv
+      - name: Short tests with the race detector
+        run: make ci-go-race
 
   go_long:
     name: Long Go tests
@@ -323,6 +345,13 @@ jobs:
     permissions:
       actions: write
 
+  cancel_after_go_race:
+    needs: [go_race]
+    if: failure()
+    uses: ./.github/workflows/cancel-run.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: write
+
   cancel_after_go_long:
     needs: [go_long]
     if: failure()
@@ -368,7 +397,7 @@ jobs:
   validate:
     # A manual run cannot report the required check name.
     name: ${{ github.event_name == 'workflow_dispatch' && 'Manual validation' || ((github.event.action == 'edited' && !github.event.changes.base) || ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'ci:full')) && 'Ignored metadata change' || 'Validate' }}
-    needs: [scope, checks, python, go, go_long, platforms, early, codeql, licenses, sonarcloud]
+    needs: [scope, checks, python, go, go_race, go_long, platforms, early, codeql, licenses, sonarcloud]
     if: always() && needs.scope.result != 'skipped'
     runs-on: ubuntu-24.04
     steps:

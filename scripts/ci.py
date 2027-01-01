@@ -32,6 +32,7 @@ LANES = {
         r"|^tools/(bin/trivy$|trivy/)"
     ),
     "go": GO,
+    "go_race": GO,
     "go_long": GO,
     "platforms": GO,
     "licenses": re.compile(

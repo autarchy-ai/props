@@ -16,8 +16,8 @@ from unittest import mock
 
 from scripts import ci
 
-NONE = {"python": False, "go": False, "go_long": False, "platforms": False, "licenses": False}
-GO = {**NONE, "go": True, "go_long": True, "platforms": True}
+NONE = dict.fromkeys(("python", "go", "go_race", "go_long", "platforms", "licenses"), False)
+GO = {**NONE, "go": True, "go_race": True, "go_long": True, "platforms": True}
 TOOLS = {**GO, "python": True}
 
 
@@ -111,7 +111,7 @@ class SelectionTest(unittest.TestCase):
                 branch: ci.build_plan("pull_request", branch, "", "", full=False)
                 for branch in ("dev", "stage", "main")
             }
-        self.assertEqual(plans["dev"], {**NONE, "go": True})
+        self.assertEqual(plans["dev"], {**NONE, "go": True, "go_race": True})
         self.assertEqual(plans["stage"], ci.broad())
         self.assertEqual(plans["main"], ci.broad())
 
