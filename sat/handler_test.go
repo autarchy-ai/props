@@ -88,3 +88,48 @@ func TestOptimizationTimeoutHandler(t *testing.T) {
 	assert.Equal(event.Nothing, state.CancelCause)
 	assert.NotNil(result)
 }
+
+type conflictLimitHandler struct {
+	limit     int
+	conflicts int
+}
+
+func (h *conflictLimitHandler) ShouldResume(e event.Event) bool {
+	if e == event.SatConflictDetected {
+		h.conflicts++
+		return h.conflicts <= h.limit
+	}
+	return true
+}
+
+func TestConflictLimitHandlerCancelsImmediately(t *testing.T) {
+	assert := assert.New(t)
+	fac := f.NewFactory()
+	ph := GeneratePigeonHole(fac, 10)
+	solver := NewSolver(fac)
+	solver.Add(ph)
+
+	hdl := &conflictLimitHandler{limit: 5}
+	sResult := solver.Call(Params().Handler(hdl))
+
+	assert.False(sResult.OK())
+	assert.True(sResult.Canceled())
+	assert.Equal(event.SatConflictDetected, sResult.State().CancelCause)
+	assert.False(sResult.Sat())
+	assert.Equal(6, hdl.conflicts)
+
+	// Confirm the same solver unwinds cleanly to decision level 0 after
+	// cancellation and can complete a subsequent uncanceled call.
+	phSmall := GeneratePigeonHole(fac, 4)
+	solverSmall := NewSolver(fac)
+	solverSmall.Add(phSmall)
+	canceled := solverSmall.Call(Params().Handler(&conflictLimitHandler{limit: 1}))
+	assert.False(canceled.OK())
+	assert.True(canceled.Canceled())
+	assert.Equal(event.SatConflictDetected, canceled.State().CancelCause)
+
+	completed := solverSmall.Call(Params())
+	assert.True(completed.OK())
+	assert.False(completed.Canceled())
+	assert.False(completed.Sat())
+}
