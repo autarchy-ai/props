@@ -1,0 +1,70 @@
+name: Ground Control Phase E
+# Ground Control binds this run to its pull request through the run name, so the run name
+# must contain the pull request number. A dispatch run has no pull request association.
+run-name: Ground Control Phase E for PR ${{ github.event.pull_request.number || inputs.pr }}
+
+# When a Ground Control delivery pull request merges, this job finalizes it with no agent
+# session. `grndctl finalize-merged-pr` finds the delivered issue from the closing references
+# of the pull request or its `<issue>-<slug>` branch name. It closes that issue and removes its
+# in-progress label.
+# The job runs no tests and executes none of the delivered code.
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main, stage, dev]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number to finalize
+        required: true
+        type: string
+
+concurrency:
+  # One run for each pull request at a time. A cancelled run leaves the issue open.
+  group: gc-phase-e-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  finalize:
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true)
+    permissions:
+      contents: read
+      pull-requests: read
+      # The label removal and the issue close.
+      issues: write
+    runs-on: ubuntu-24.04
+    steps:
+      # The merge revision, never the pull request head.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.2
+      # grndctl is a release asset of the private Ground Control repository, and the job token
+      # reads only this repository. GROUND_CONTROL_TOKEN reads that release. npm does not check
+      # the digest of a local tarball, so the step checks it. The lockfile in tools/grndctl pins
+      # the dependencies. A version change updates the version, the digest and the lockfile.
+      - name: Install grndctl
+        env:
+          GH_TOKEN: ${{ secrets.GROUND_CONTROL_TOKEN }}
+          GRNDCTL_VERSION: 1.13.1
+          GRNDCTL_SHA256: d8e8a092af45a77cf2df1bcd81a1f23c4d8096e037e05d3e67f8c06afe209849
+        run: |
+          set -eu
+          gh release download "v$GRNDCTL_VERSION" --repo autarchy-ai/Ground-Control \
+            --pattern "grndctl-$GRNDCTL_VERSION.tgz" --dir tools/grndctl
+          echo "$GRNDCTL_SHA256  tools/grndctl/grndctl-$GRNDCTL_VERSION.tgz" | sha256sum --check --strict
+          npm ci --ignore-scripts --no-audit --no-fund --prefix tools/grndctl
+      - name: Finalize the merged delivery
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+        run: tools/grndctl/node_modules/.bin/grndctl finalize-merged-pr --pr "$PR"

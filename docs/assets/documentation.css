@@ -1,0 +1,26 @@
+/* Numbered technical manual: readable measure, quiet navigation, clear captions. */
+.wy-nav-content { max-width: 76rem; padding: 2.5rem 3.5rem; }
+.wy-side-nav-search, .wy-nav-top { background: #253746; }
+.wy-nav-side { background: #f4f5f6; }
+.wy-menu-vertical a { color: #263746; }
+.wy-menu-vertical a:hover { background: #e5e9ec; }
+.wy-menu-vertical li.current > a { border-right: 3px solid #356c8b; }
+.rst-content { color: #242a30; line-height: 1.65; }
+.rst-content p, .rst-content li { max-width: 76ch; }
+.rst-content h1, .rst-content h2, .rst-content h3 { color: #253746; font-family: sans-serif; }
+.rst-content h1 { font-size: 1.9rem; }
+.rst-content h2 { margin-top: 2.2rem; padding-top: .7rem; border-top: 1px solid #dce2e7; font-size: 1.4rem; }
+.rst-content h3 { margin-top: 1.5rem; font-size: 1.15rem; }
+.rst-content table.docutils td { white-space: normal; vertical-align: top; }
+.rst-content table.docutils th { background: #eef2f4; }
+.rst-content table.docutils { width: 100%; }
+.rst-content .headerlink { color: #6a8293; }
+.rst-content :not(pre) > code { color: #34495a; background: #f2f4f6; }
+.rst-content pre.mermaid { background: white; border: 1px solid #dce2e7; padding: 1rem; }
+@media (max-width: 768px) { .wy-nav-content { padding: 1.5rem; } }
+@media print {
+  .wy-nav-side, .wy-nav-top, .rst-footer-buttons, .headerlink { display: none; }
+  .wy-nav-content-wrap { margin: 0; }
+  .wy-nav-content { max-width: none; padding: 0; }
+  h1, h2, h3, table { break-inside: avoid; }
+}

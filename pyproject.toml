@@ -1,0 +1,59 @@
+[project]
+name = "props-repository-tools"
+version = "0.0.0"
+description = "Repository checks for the Props Go module."
+requires-python = ">=3.14.7,<3.15"
+dependencies = [
+  "coverage==7.18.1",
+  "license-expression==30.4.4",
+  "markdown-it-py==4.4.0",
+  "mkdocs==1.6.1",
+  "pre-commit==4.7.0",
+  "pymdown-extensions==14.1",
+  "pyyaml==6.0.5",
+  "urllib3==2.8.1",
+]
+
+[dependency-groups]
+dev = [
+  "mypy==2.5.0",
+  "ruff==0.17.8",
+  "types-markdown==3.11.5.20261229",
+  "types-pyyaml==6.0.12.20261229",
+]
+
+[tool.uv]
+package = false
+no-build = true
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+
+[tool.mypy]
+files = ["scripts", "tests"]
+strict = true
+explicit_package_bases = true
+
+# pymdown-extensions ships no type information, so mypy analyzes its installed source.
+[[tool.mypy.overrides]]
+module = ["pymdownx.*"]
+follow_untyped_imports = true
+
+# license-expression and boolean.py ship no type information.
+[[tool.mypy.overrides]]
+module = ["license_expression.*", "boolean.*"]
+follow_untyped_imports = true
+
+[tool.coverage.run]
+branch = true
+source = ["scripts"]
+relative_files = true
+
+[tool.coverage.report]
+fail_under = 90
+precision = 2
+show_missing = true

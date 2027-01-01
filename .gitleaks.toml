@@ -1,0 +1,4 @@
+title = "Repository secret checks"
+
+[extend]
+useDefault = true

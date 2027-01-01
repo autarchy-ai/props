@@ -1,0 +1,50 @@
+version: 2
+updates:
+- package-ecosystem: github-actions
+  directories:
+  - /
+  - /.github/actions/setup
+  target-branch: dev
+  schedule:
+    interval: weekly
+  cooldown:
+    default-days: 1
+  groups:
+    github-actions:
+      patterns:
+      - '*'
+- package-ecosystem: uv
+  directory: /
+  target-branch: dev
+  schedule:
+    interval: weekly
+  cooldown:
+    default-days: 1
+  groups:
+    python:
+      patterns:
+      - '*'
+- package-ecosystem: npm
+  directory: /tools/grndctl
+  target-branch: dev
+  schedule:
+    interval: weekly
+  cooldown:
+    default-days: 1
+  groups:
+    grndctl:
+      patterns:
+      - '*'
+- package-ecosystem: gomod
+  directories:
+  - /
+  - /tools/trivy
+  target-branch: dev
+  schedule:
+    interval: weekly
+  cooldown:
+    default-days: 1
+  groups:
+    go:
+      patterns:
+      - '*'

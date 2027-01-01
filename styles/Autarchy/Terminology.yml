@@ -1,0 +1,13 @@
+extends: substitution
+message: "Use the glossary term '%s' instead of '%s'."
+level: error
+ignorecase: true
+swap:
+  control plane stamp: management stamp
+  control-plane stamp: management stamp
+  cleanup obligation: cleanup task
+  cleanup obligations: cleanup tasks
+  pre-admitted: approved in advance
+  realise: realize
+  realised: realized
+  whilst: while

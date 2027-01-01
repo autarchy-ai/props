@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd -- "$(dirname -- "$0")/../.." && pwd)"
+unset MISE_CEILING_PATHS MAKEFLAGS GNUMAKEFLAGS MFLAGS MAKEOVERRIDES MAKEFILES MAKELEVEL
+build_log="$(mktemp)"
+trap 'rm -f -- "$build_log"' EXIT
+if ! make --silent --no-print-directory -C "$root" .cache/bin/trivy >"$build_log" 2>&1; then
+    cat "$build_log" >&2
+    exit 1
+fi
+if ! make --silent --no-print-directory -C "$root" scanner-prerequisites >>"$build_log" 2>&1; then
+    cat "$build_log" >&2
+    exit 1
+fi
+rm -f -- "$build_log"
+exec "$root/.cache/bin/trivy" "$@"

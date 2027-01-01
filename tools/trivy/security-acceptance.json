@@ -1,0 +1,11 @@
+{
+  "root": "tools/trivy",
+  "scanner_module": "github.com/autarchy-ai/props/tools/trivy",
+  "scanner": "github.com/aquasecurity/trivy",
+  "scanner_version": "v0.77.0",
+  "dependency": "modernc.org/sqlite",
+  "version": "v1.64.0",
+  "accepted_at": "2027-01-01T01:34:19Z",
+  "expires_at": "2027-01-28T17:02:34Z",
+  "reason": "User-approved temporary security acceptance of the released SQLite dependency without its missing security backports. Upgrade or obtain a new decision before expiry."
+}

@@ -14,10 +14,10 @@ creating, manipulating and solving Boolean and Pseudo-Boolean formulas.
 Its main focus lies on memory-efficient data-structures for Boolean formulas
 and efficient algorithms for manipulating and solving them. The library is
 designed and most notably used in industrial systems which have to manipulate
-and solve millions of formulas per day. The Java version of LogicNG is heavily
-used by the German automotive industry to validate and optimize their product
-documentation, support the configuration process of vehicles, and compute WLTP
-values for emission and consumption.
+and solve millions of formulas per day. The German automotive industry makes
+heavy use of the Java version of LogicNG. That industry uses it to validate and
+optimize product documentation and to support the configuration of vehicles. It
+also uses it to compute WLTP values for emission and consumption.
 
 ## Implemented Algorithms
 
@@ -47,19 +47,20 @@ The Go version of LogicNG currently provides the following key functionalities:
 ## Philosophy
 
 The most important philosophy of the library is to avoid unnecessary object
-creation. Therefore, formulas can only be generated via formula factories. A
-formula factory assures that a formula is only created once in memory. If
-another instance of the same formula is created by the user, the already
-existing one is returned by the factory. This leads to a small memory footprint
-and fast execution of algorithms. Formulas can cache the results of algorithms
-executed on them and since every formula is hold only once in memory it is
-assured that the same algorithm on the same formula is also executed only once.
+creation. Therefore, only formula factories can generate formulas. A formula
+factory creates each formula only once in memory. If you create another instance
+of the same formula, the factory returns the existing one. This leads to a small
+memory footprint and fast execution of algorithms.
+
+Formulas can cache the results of the algorithms that run on them. Memory holds
+each formula only once, so the same algorithm also runs only once on the same
+formula.
 
 ## Whitepaper
 
-If you want a high-level overview of LogicNG and how it is used in many
-applications in the area of product configuration, you can read our
-[whitepaper](https://logicng.org/whitepaper/abstract/).
+The [whitepaper](https://logicng.org/whitepaper/abstract/) gives a high-level
+overview of LogicNG. It also shows its use in many applications in the area of
+product configuration.
 
 ## First Steps
 
@@ -81,7 +82,7 @@ Alternatively you can just parse the formula from a string:
 ```go
 import (
     "github.com/autarchy-ai/props/formula"
-    "github.com/autarchy-ai/props/parser" 
+    "github.com/autarchy-ai/props/parser"
 )
 
 fac := formula.NewFactory()
@@ -117,6 +118,6 @@ result := Solver.Sat() // is true
 
 ## Funding
 
-LogicNG for Go development is funded by the European Union - NextGenerationEU via the [SofDCar project](https://sofdcar.de/):
+The European Union - NextGenerationEU funds the development of LogicNG for Go via the [SofDCar project](https://sofdcar.de/):
 
 <a href="https://www.logicng.org"><img src="https://github.com/booleworks/logicng-rs/blob/main/doc/logos/bmwk.png?raw=true" alt="logo" width="200"></a>
