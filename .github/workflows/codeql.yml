@@ -39,7 +39,10 @@ jobs:
             if grep -qE '^\.github/(workflows/codeql\.yml|actions/setup/)' <<< "$files"; then every=true; fi
           fi
           # Git puts an unusual file name in quotation marks.
-          changed() { [ "$every" = true ] || grep -qE "($1)\"?\$" <<< "$files"; }
+          changed() {
+            local pattern="$1"
+            [ "$every" = true ] || grep -qE "($pattern)\"?\$" <<< "$files"
+          }
           languages=()
           # Drain each inventory: grep -q can SIGPIPE git and hide languages with pipefail.
           if changed '\.go|(^|/)go\.(mod|sum|work)' && git ls-files -- '*.go' ':!:tools/**' | grep . > /dev/null; then languages+=('{"language":"go","build-mode":"autobuild"}'); fi

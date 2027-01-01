@@ -32,8 +32,9 @@ jobs:
                 .head_sha == $head and .head_branch == $branch and
                 .head_repository.full_name == $repo and .created_at <= $closed) | .id')
           cancel_run() {
+            local id="$1"
             if ! gh run cancel "$@" --repo "$REPO"; then
-              test "$(gh api "repos/$REPO/actions/runs/$1" --jq '.status')" = completed
+              test "$(gh api "repos/$REPO/actions/runs/$id" --jq '.status')" = completed
             fi
           }
           for run in $runs; do

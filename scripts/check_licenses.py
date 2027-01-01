@@ -22,7 +22,7 @@ import time
 import tomllib
 import urllib.error
 import urllib.request
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -41,14 +41,25 @@ MAX_LOCK_BYTES = 16 * 1024 * 1024
 SUBPROCESS_TIMEOUT = 180
 HTTP_TIMEOUT = 20
 SCANNER_ROOT = "tools/trivy"
+ECOSYSTEMS = ("go", "js", "python", "cargo")
 
 REQ_PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]+\])?\s*==\s*([A-Za-z0-9.+!_-]+)")
-REQ_MARKER_SPLIT = re.compile(r"\s*;\s*")
 SAFE_REQ_DIRECTIVES = frozenset({"--only-binary", "--no-binary", "--require-hashes"})
+SOURCE_OPTIONS = (" --index-url", " --extra-index-url", " --find-links")
 PYPI_REGISTRY = "https://pypi.org/simple"
+MISSING_LOCKFILE = "incomplete_inventory:missing_lockfile"
+NON_PYPI_SOURCE = "guard_violation:non_pypi_source"
+UNSUPPORTED_DIRECTIVE = "guard_violation:unsupported_directive"
+UV_LOCK = "uv.lock"
+MANIFEST_LOCKS = {
+    "Cargo.toml": ("cargo", ("Cargo.lock",)),
+    "package.json": ("js", ("pnpm-lock.yaml", "package-lock.json")),
+    "pyproject.toml": ("python", (UV_LOCK,)),
+}
 UNKNOWN_TOKENS = frozenset({"", "UNKNOWN", "NOASSERTION", "NONE"})
 SPDX_LICENSING: Any = get_spdx_licensing()  # type: ignore[no-untyped-call]
 
+TOOLS_ONLY_LICENSES = frozenset({"GPL-3.0-only", "GPL-3.0-or-later", "OFL-1.1"})
 TOOLS_ONLY_GO_ROOTS = frozenset({"tools"})
 FORBIDDEN_PYTHON_IMPORTS = frozenset({"barman", "docutils", "orjson", "psycopg2", "psycopg"})
 ALLOWED_ANSIBLE_IMPORT = "ansible.module_utils.basic"
@@ -83,6 +94,21 @@ def normalize_python_name(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
+def _rating_ids(rating: Any) -> list[str]:
+    """Return the SPDX IDs of one rating of the allowlist."""
+    if not isinstance(rating, dict) or not isinstance(rating.get("licenses"), list):
+        raise ValueError("policy_rating_invalid")
+    ids: list[str] = []
+    for entry in rating["licenses"]:
+        if not isinstance(entry, dict):
+            raise ValueError("policy_entry_invalid")
+        lic_id = entry.get("id")
+        if not isinstance(lic_id, str) or not lic_id.strip():
+            raise ValueError("policy_id_invalid")
+        ids.append(lic_id)
+    return ids
+
+
 def load_allowlist(path: Path, *, expected_sha256: str | None = None) -> frozenset[str]:
     """Load all SPDX IDs from the pinned Blue Oak Council JSON allowlist."""
     raw = strict_files.read_regular(path, MAX_POLICY_BYTES)
@@ -94,20 +120,23 @@ def load_allowlist(path: Path, *, expected_sha256: str | None = None) -> frozens
         raise ValueError("policy_schema_invalid")
     allowed: set[str] = set()
     for rating in data["ratings"]:
-        if not isinstance(rating, dict) or not isinstance(rating.get("licenses"), list):
-            raise ValueError("policy_rating_invalid")
-        for entry in rating["licenses"]:
-            if not isinstance(entry, dict):
-                raise ValueError("policy_entry_invalid")
-            lic_id = entry.get("id")
-            if not isinstance(lic_id, str) or not lic_id.strip():
-                raise ValueError("policy_id_invalid")
+        for lic_id in _rating_ids(rating):
             if lic_id in allowed:
                 raise ValueError(f"policy_duplicate_id:{lic_id}")
             allowed.add(lic_id)
     if not allowed:
         raise ValueError("policy_empty")
     return frozenset(allowed)
+
+
+def _load_overrides(entries: list[dict[str, Any]]) -> dict[tuple[str, str, str], str]:
+    overrides: dict[tuple[str, str, str], str] = {}
+    for entry in entries:
+        key = (str(entry["ecosystem"]), str(entry["package"]), str(entry["version"]))
+        if key in overrides:
+            raise ValueError(f"exceptions_duplicate_override:{key}")
+        overrides[key] = str(entry["spdx"])
+    return overrides
 
 
 def load_exceptions(path: Path | None) -> Exceptions:
@@ -117,38 +146,29 @@ def load_exceptions(path: Path | None) -> Exceptions:
     data = strict_files.read_json(path, max_bytes=MAX_POLICY_BYTES)
     if not isinstance(data, dict) or data.get("schema") != "autarchy.license-exceptions/v1":
         raise ValueError("exceptions_schema_invalid")
-    overrides: dict[tuple[str, str, str], str] = {}
-    for entry in data.get("verified_spdx_overrides") or []:
-        key = (str(entry["ecosystem"]), str(entry["package"]), str(entry["version"]))
-        if key in overrides:
-            raise ValueError(f"exceptions_duplicate_override:{key}")
-        overrides[key] = str(entry["spdx"])
-    scoped: set[tuple[str, str, str, str, str]] = set()
-    wildcard: set[tuple[str, str, str, str]] = set()
-    tools_only: set[str] = set()
-    mpl_go: set[str] = set()
-    for entry in data.get("scoped_exceptions") or []:
-        eco = str(entry["ecosystem"])
-        pkg = str(entry["package"])
-        ver = str(entry["version"])
-        lic = str(entry["license"])
-        roots = [str(r) for r in entry["roots"]]
-        if eco == "go":
-            if lic in {"GPL-3.0-only", "GPL-3.0-or-later", "OFL-1.1"}:
-                tools_only.add(pkg)
-            if lic == "MPL-2.0":
-                mpl_go.add(pkg)
-        for root_name in roots:
-            if root_name == "*":
-                wildcard.add((eco, pkg, ver, lic))
-            else:
-                scoped.add((eco, root_name, pkg, ver, lic))
+    overrides = _load_overrides(data.get("verified_spdx_overrides") or [])
+    entries = [
+        (str(root), *(str(entry[key]) for key in ("ecosystem", "package", "version", "license")))
+        for entry in data.get("scoped_exceptions") or []
+        for root in entry["roots"]
+    ]
+    go_licenses = {
+        (str(entry["package"]), str(entry["license"]))
+        for entry in data.get("scoped_exceptions") or []
+        if str(entry["ecosystem"]) == "go"
+    }
     return Exceptions(
         overrides=overrides,
-        scoped=frozenset(scoped),
-        wildcard=frozenset(wildcard),
-        tools_only_go_packages=frozenset(tools_only),
-        mpl_go_packages=frozenset(mpl_go),
+        scoped=frozenset(
+            (eco, root, pkg, ver, lic) for root, eco, pkg, ver, lic in entries if root != "*"
+        ),
+        wildcard=frozenset(
+            (eco, pkg, ver, lic) for root, eco, pkg, ver, lic in entries if root == "*"
+        ),
+        tools_only_go_packages=frozenset(
+            pkg for pkg, lic in go_licenses if lic in TOOLS_ONLY_LICENSES
+        ),
+        mpl_go_packages=frozenset(pkg for pkg, lic in go_licenses if lic == "MPL-2.0"),
     )
 
 
@@ -240,6 +260,23 @@ def license_decision(
     return ok, reason
 
 
+def license_findings(
+    ecosystem: str,
+    root: str,
+    package: str,
+    version: str,
+    expression: str,
+    allowed: frozenset[str],
+    exceptions: Exceptions | None,
+    decisions: list[dict[str, Any]] | None,
+) -> list[Finding]:
+    """Record the decision for one license. Return a finding if the license is not approved."""
+    ok, reason = license_decision(
+        ecosystem, root, package, version, expression, allowed, exceptions, decisions
+    )
+    return [] if ok else [Finding(ecosystem, root, package, version, expression, reason)]
+
+
 def tracked_files(root: Path, *patterns: str) -> list[str]:
     """List repository-tracked files matching git pathspec patterns."""
     out = subprocess.check_output(
@@ -278,6 +315,18 @@ def discover_python_sources(root: Path) -> list[str]:
     ]
 
 
+def _accepted_locks(path: str) -> tuple[str, tuple[str, ...]] | None:
+    """Return the ecosystem of a manifest and the lockfiles that can cover it."""
+    pure = PurePosixPath(path)
+    if pure.name in MANIFEST_LOCKS:
+        ecosystem, locks = MANIFEST_LOCKS[pure.name]
+        return ecosystem, tuple(pure.with_name(lock).as_posix() for lock in locks)
+    if "requirements" in pure.name and path.endswith(".in"):
+        stem = path.removesuffix(".in")
+        return "python", (f"{stem}.lock", f"{stem}.txt")
+    return None
+
+
 def check_manifest_coverage(root: Path) -> list[Finding]:
     """Ensure every Cargo/JS/Python manifest and requirements.in has a tracked lock or inventory."""
     findings: list[Finding] = []
@@ -297,33 +346,9 @@ def check_manifest_coverage(root: Path) -> list[Finding]:
         )
     )
     for path in sorted(tracked):
-        pure = PurePosixPath(path)
-        parent = pure.parent
-        prefix = "" if parent.as_posix() == "." else parent.as_posix() + "/"
-        if pure.name == "Cargo.toml":
-            if f"{prefix}Cargo.lock" not in tracked:
-                findings.append(
-                    Finding("cargo", path, path, "", "", "incomplete_inventory:missing_lockfile")
-                )
-        elif pure.name == "package.json":
-            if (
-                f"{prefix}pnpm-lock.yaml" not in tracked
-                and f"{prefix}package-lock.json" not in tracked
-            ):
-                findings.append(
-                    Finding("js", path, path, "", "", "incomplete_inventory:missing_lockfile")
-                )
-        elif pure.name == "pyproject.toml":
-            if f"{prefix}uv.lock" not in tracked:
-                findings.append(
-                    Finding("python", path, path, "", "", "incomplete_inventory:missing_lockfile")
-                )
-        elif "requirements" in pure.name and path.endswith(".in"):
-            stem = path.removesuffix(".in")
-            if f"{stem}.lock" not in tracked and f"{stem}.txt" not in tracked:
-                findings.append(
-                    Finding("python", path, path, "", "", "incomplete_inventory:missing_lockfile")
-                )
+        accepted = _accepted_locks(path)
+        if accepted is not None and tracked.isdisjoint(accepted[1]):
+            findings.append(Finding(accepted[0], path, path, "", "", MISSING_LOCKFILE))
     return findings
 
 
@@ -452,40 +477,19 @@ def check_scanner_prerequisites(root: Path, *, now: datetime | None = None) -> N
         raise ValueError(f"scanner_acceptance_time: valid only until {record['expires_at']}")
 
 
-def _go_resolved_modules(
-    mod_dir: Path, *, download: bool
-) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
-    """Return (resolved_requires_union_deps, replaced_old_paths) from native Go graph resolution."""
-    data = _go_mod_json(mod_dir, download=download)
-    local_replacements: set[str] = set()
-    remote_replacements: dict[str, tuple[str, str]] = {}
-    replaced: list[tuple[str, str]] = []
+def _go_replacements(data: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """List the old path, new path and new version of each replacement. A local path has no version."""
+    replacements: list[tuple[str, str, str]] = []
     for rep in data.get("Replace") or []:
         old_path = str((rep.get("Old") or {}).get("Path", ""))
         new = rep.get("New") or {}
-        new_path = str(new.get("Path", ""))
-        new_ver = str(new.get("Version", ""))
-        if not old_path:
-            continue
-        replaced.append((old_path, new_path))
-        if not new_ver:
-            local_replacements.add(old_path)
-        else:
-            remote_replacements[old_path] = (new_path, new_ver)
+        if old_path:
+            replacements.append((old_path, str(new.get("Path", "")), str(new.get("Version", ""))))
+    return replacements
 
-    resolved_map: dict[str, str] = {}
-    for req in data.get("Require") or []:
-        path = str(req.get("Path", ""))
-        ver = str(req.get("Version", ""))
-        if not path or path in local_replacements:
-            continue
-        if path in remote_replacements:
-            r_path, r_ver = remote_replacements[path]
-            resolved_map[r_path] = r_ver
-        else:
-            resolved_map[path] = ver
 
-    # Also resolve the complete selected build+test transitive dependency graph.
+def _go_build_modules(mod_dir: Path) -> list[tuple[str, str, str, str]]:
+    """List the path, version, new path and new version of each module in the build and tests."""
     env = {**os.environ, "GOWORK": "off", "GOFLAGS": "-mod=readonly"}
     fmt = (
         "{{with .Module}}{{if not .Main}}"
@@ -502,22 +506,39 @@ def _go_resolved_modules(
         check=True,
         timeout=SUBPROCESS_TIMEOUT,
     )
+    modules = []
     for line in graph.stdout.splitlines():
-        if not line.strip():
-            continue
         parts = line.split("\t")
-        if len(parts) < 2:
-            continue
-        path, ver = parts[0], parts[1]
-        rep_path = parts[2] if len(parts) > 2 else ""
-        rep_ver = parts[3] if len(parts) > 3 else ""
+        if line.strip() and len(parts) >= 2:
+            path, ver, rep_path, rep_ver = (*parts, "", "")[:4]
+            modules.append((path, ver, rep_path, rep_ver))
+    return modules
+
+
+def _go_resolved_modules(
+    mod_dir: Path, *, download: bool
+) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """Return (resolved_requires_union_deps, replaced_old_paths) from native Go graph resolution."""
+    data = _go_mod_json(mod_dir, download=download)
+    replacements = _go_replacements(data)
+    local_replacements = {old for old, _, version in replacements if not version}
+    remote_replacements = {old: (new, version) for old, new, version in replacements if version}
+
+    resolved_map: dict[str, str] = {}
+    for req in data.get("Require") or []:
+        path = str(req.get("Path", ""))
+        if path and path not in local_replacements:
+            new_path, new_ver = remote_replacements.get(path, (path, str(req.get("Version", ""))))
+            resolved_map[new_path] = new_ver
+
+    # Also resolve the complete selected build+test transitive dependency graph.
+    for path, ver, rep_path, rep_ver in _go_build_modules(mod_dir):
         if rep_path:
-            if not rep_ver:
-                continue
-            resolved_map[rep_path] = rep_ver
+            if rep_ver:
+                resolved_map[rep_path] = rep_ver
         elif path and ver and path not in local_replacements:
             resolved_map[path] = ver
-
+    replaced = [(old, new) for old, new, _ in replacements]
     return sorted(resolved_map.items()), replaced
 
 
@@ -537,7 +558,7 @@ def _go_skip_dirs(mod_file: str, all_mod_files: list[str]) -> list[str]:
         # .claude/worktrees holds untracked checkouts of other branches.
         for extra in (".venv", ".cache", ".git", ".claude/worktrees"):
             skips.extend(["--skip-dirs", extra])
-        skips.extend(["--skip-files", "uv.lock"])
+        skips.extend(["--skip-files", UV_LOCK])
     return skips
 
 
@@ -546,6 +567,126 @@ def is_scanner_module(name: str) -> bool:
     return name == "github.com/aquasecurity/trivy" or name.startswith(
         "github.com/aquasecurity/trivy/"
     )
+
+
+def _go_guard_findings(
+    label: str,
+    resolved: list[tuple[str, str]],
+    replaced: list[tuple[str, str]],
+    exceptions: Exceptions,
+) -> list[Finding]:
+    """Apply the IP guards to the modules and replacements of one Go module."""
+    findings: list[Finding] = []
+    # Scanner permission is confined to its owner module, regardless of license.
+    if label != SCANNER_ROOT:
+        findings.extend(
+            Finding("go", label, name, version, "", "guard_violation:scanner_shipping")
+            for name, version in {**dict(resolved), **dict(replaced)}.items()
+            if is_scanner_module(name) or is_scanner_module(version)
+        )
+
+    # Guard 1: GPL/OFL tool modules must never enter shipping Go modules.
+    if label not in TOOLS_ONLY_GO_ROOTS:
+        findings.extend(
+            Finding("go", label, pkg, ver, "", "guard_violation:tool_only_module")
+            for pkg, ver in resolved
+            if pkg in exceptions.tools_only_go_packages
+        )
+
+    # Guard 2: MPL-2.0 modules must remain unmodified (no go.mod replace/fork).
+    scanner_scopes = {entry[2] for entry in exceptions.scoped if entry[:2] == ("go", SCANNER_ROOT)}
+    for old_path, new_path in replaced:
+        paths = {old_path, new_path}
+        if paths & exceptions.mpl_go_packages:
+            findings.append(
+                Finding("go", label, old_path, new_path, "MPL-2.0", "guard_violation:mpl_replace")
+            )
+        elif label == SCANNER_ROOT and paths & scanner_scopes:
+            reason = "guard_violation:scanner_dependency_replace"
+            findings.append(Finding("go", label, old_path, new_path, "", reason))
+    return findings
+
+
+def _json_report(tool: str, command: list[str], cwd: Path) -> tuple[Any, str]:
+    """Run a scanner and return its JSON report, or the reason for its failure."""
+    try:
+        proc = subprocess.run(
+            command,
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=SUBPROCESS_TIMEOUT,
+        )
+        if proc.returncode != 0:
+            return None, f"scanner_error:{tool}_exit_{proc.returncode}"
+        return json.loads(proc.stdout), ""
+    except (subprocess.SubprocessError, json.JSONDecodeError, OSError) as error:
+        return None, f"scanner_error:{type(error).__name__}"
+
+
+def _trivy_report(root: Path, mod_dir: Path, skip_args: list[str]) -> tuple[Any, str]:
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as cfg:
+        cfg.write("{}\n")
+        empty_cfg = Path(cfg.name)
+    command = [
+        str(root / "tools/bin/trivy"),
+        "fs",
+        "--scanners",
+        "license",
+        "--format",
+        "json",
+        "--quiet",
+        "--skip-check-update",
+        "--config",
+        str(empty_cfg),
+        *skip_args,
+        str(mod_dir),
+    ]
+    try:
+        return _json_report("trivy", command, root)
+    finally:
+        empty_cfg.unlink(missing_ok=True)
+
+
+def _observed_go_licenses(report: dict[str, Any]) -> dict[str, set[str]]:
+    """Group the license names of a Trivy report by Go package."""
+    observed: dict[str, set[str]] = {}
+    for result in report.get("Results") or []:
+        if not str(result.get("Target", "")).endswith("go.mod"):
+            continue
+        for entry in result.get("Licenses") or []:
+            pkg = str(entry.get("PkgName", ""))
+            if pkg:
+                observed.setdefault(pkg, set()).add(str(entry.get("Name", "")))
+    return observed
+
+
+def _go_license_findings(
+    label: str,
+    resolved: list[tuple[str, str]],
+    observed: dict[str, set[str]],
+    allowed: frozenset[str],
+    exceptions: Exceptions,
+    decisions: list[dict[str, Any]] | None,
+) -> list[Finding]:
+    """Decide each resolved module, and each package that only Trivy reports."""
+    findings: list[Finding] = []
+    for pkg, ver in resolved:
+        override = exceptions.overrides.get(("go", pkg, ver))
+        licenses = observed.get(pkg, set()) if override is None else {override}
+        if not licenses:
+            findings.append(Finding("go", label, pkg, ver, "", "missing"))
+        for lic_name in sorted(licenses):
+            findings += license_findings(
+                "go", label, pkg, ver, lic_name, allowed, exceptions, decisions
+            )
+    for pkg in sorted(observed.keys() - dict(resolved).keys()):
+        for lic_name in sorted(observed[pkg]):
+            findings += license_findings(
+                "go", label, pkg, "trivy-only", lic_name, allowed, None, decisions
+            )
+    return findings
 
 
 def check_go_module(
@@ -562,138 +703,43 @@ def check_go_module(
     """Scan one Go module against the allowlist, exceptions, and IP guards."""
     mod_dir = root / PurePosixPath(mod_file).parent
     label = PurePosixPath(mod_file).parent.as_posix()
-    findings: list[Finding] = []
     try:
         resolved, replaced = _go_resolved_modules(mod_dir, download=download)
     except (subprocess.SubprocessError, ValueError, OSError) as error:
         return 0, [Finding("go", label, mod_file, "", "", f"scanner_error:{type(error).__name__}")]
 
-    # Scanner permission is confined to its owner module, regardless of license.
-    if label != SCANNER_ROOT:
-        modules = dict(resolved)
-        modules.update(replaced)
-        findings.extend(
-            Finding("go", label, name, version, "", "guard_violation:scanner_shipping")
-            for name, version in modules.items()
-            if is_scanner_module(name) or is_scanner_module(version)
-        )
+    findings = _go_guard_findings(label, resolved, replaced, exceptions)
+    report, failure = _trivy_report(root, mod_dir, _go_skip_dirs(mod_file, all_mod_files))
+    if failure:
+        return len(resolved), [Finding("go", label, mod_file, "", "", failure)]
+    if observations is not None:
+        observations[mod_file] = report
 
-    # Guard 1: GPL/OFL tool modules must never enter shipping Go modules.
-    if label not in TOOLS_ONLY_GO_ROOTS:
-        for pkg, ver in resolved:
-            if pkg in exceptions.tools_only_go_packages:
-                findings.append(
-                    Finding("go", label, pkg, ver, "", "guard_violation:tool_only_module")
-                )
-
-    # Guard 2: MPL-2.0 modules must remain unmodified (no go.mod replace/fork).
-    scanner_scopes = {entry[2] for entry in exceptions.scoped if entry[:2] == ("go", SCANNER_ROOT)}
-    for old_path, new_path in replaced:
-        if old_path in exceptions.mpl_go_packages or new_path in exceptions.mpl_go_packages:
-            findings.append(
-                Finding("go", label, old_path, new_path, "MPL-2.0", "guard_violation:mpl_replace")
-            )
-        elif label == SCANNER_ROOT and {old_path, new_path} & scanner_scopes:
-            findings.append(
-                Finding(
-                    "go",
-                    label,
-                    old_path,
-                    new_path,
-                    "",
-                    "guard_violation:scanner_dependency_replace",
-                )
-            )
-
-    skip_args = _go_skip_dirs(mod_file, all_mod_files)
-    with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as cfg:
-        cfg.write("{}\n")
-        empty_cfg = Path(cfg.name)
-    try:
-        proc = subprocess.run(
-            [
-                str(root / "tools/bin/trivy"),
-                "fs",
-                "--scanners",
-                "license",
-                "--format",
-                "json",
-                "--quiet",
-                "--skip-check-update",
-                "--config",
-                str(empty_cfg),
-                *skip_args,
-                str(mod_dir),
-            ],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=SUBPROCESS_TIMEOUT,
-        )
-        if proc.returncode != 0:
-            return len(resolved), [
-                Finding(
-                    "go", label, mod_file, "", "", f"scanner_error:trivy_exit_{proc.returncode}"
-                )
-            ]
-        report = json.loads(proc.stdout)
-        if observations is not None:
-            observations[mod_file] = report
-    except (subprocess.SubprocessError, json.JSONDecodeError, OSError) as error:
-        return len(resolved), [
-            Finding("go", label, mod_file, "", "", f"scanner_error:{type(error).__name__}")
-        ]
-    finally:
-        empty_cfg.unlink(missing_ok=True)
-
-    observed: dict[str, set[str]] = {}
-    for result in report.get("Results") or []:
-        target = str(result.get("Target", ""))
-        if not target.endswith("go.mod"):
-            continue
-        for entry in result.get("Licenses") or []:
-            pkg = str(entry.get("PkgName", ""))
-            lic_name = str(entry.get("Name", ""))
-            if pkg:
-                observed.setdefault(pkg, set()).add(lic_name)
-
+    observed = _observed_go_licenses(report)
     if resolved and not observed:
         return len(resolved), [
             Finding("go", label, mod_file, "", "", "incomplete_inventory:no_trivy_results")
         ]
-
-    resolved_map = dict(resolved)
-    for pkg, ver in resolved:
-        override = exceptions.overrides.get(("go", pkg, ver))
-        if override is not None:
-            ok, reason = license_decision(
-                "go", label, pkg, ver, override, allowed, exceptions, decisions
-            )
-            if not ok:
-                findings.append(Finding("go", label, pkg, ver, override, reason))
-            continue
-        lics = observed.get(pkg)
-        if not lics:
-            findings.append(Finding("go", label, pkg, ver, "", "missing"))
-            continue
-        for lic_name in sorted(lics):
-            ok, reason = license_decision(
-                "go", label, pkg, ver, lic_name, allowed, exceptions, decisions
-            )
-            if not ok:
-                findings.append(Finding("go", label, pkg, ver, lic_name, reason))
-
-    for pkg, lics in sorted(observed.items()):
-        if pkg in resolved_map:
-            continue
-        for lic_name in sorted(lics):
-            ok, reason = license_decision(
-                "go", label, pkg, "trivy-only", lic_name, allowed, None, decisions
-            )
-            if not ok:
-                findings.append(Finding("go", label, pkg, "trivy-only", lic_name, reason))
+    findings += _go_license_findings(label, resolved, observed, allowed, exceptions, decisions)
     return len(resolved), findings
+
+
+def _is_non_registry(meta: Any) -> bool:
+    resolution = meta.get("resolution") if isinstance(meta, dict) else None
+    return isinstance(resolution, dict) and not resolution.keys().isdisjoint(
+        {"tarball", "directory", "commit"}
+    )
+
+
+def _pnpm_package_entries(doc: dict[str, Any]) -> list[tuple[str, str, Any]]:
+    """Return the name, version and metadata of each package in one lockfile document."""
+    pkg_map = doc.get("packages")
+    if not isinstance(pkg_map, dict):
+        return []
+    entries = [
+        (*key.rpartition("@")[::2], meta) for key, meta in pkg_map.items() if isinstance(key, str)
+    ]
+    return [(name, version, meta) for name, version, meta in entries if name and version]
 
 
 def _pnpm_lock_packages(path: Path) -> tuple[set[tuple[str, str]], set[tuple[str, str]]]:
@@ -702,33 +748,14 @@ def _pnpm_lock_packages(path: Path) -> tuple[set[tuple[str, str]], set[tuple[str
     docs = [doc for doc in yaml.safe_load_all(raw) if isinstance(doc, dict)]
     if not docs:
         raise ValueError("pnpm_lock_empty")
-    packages: set[tuple[str, str]] = set()
-    non_registry: set[tuple[str, str]] = set()
-    for doc in docs:
-        importers = doc.get("importers")
-        if (
-            len(docs) > 1
-            and doc is docs[0]
-            and isinstance(importers, dict)
-            and importers == {".": {}}
-        ):
-            continue
-        pkg_map = doc.get("packages")
-        if not isinstance(pkg_map, dict):
-            continue
-        for key, meta in pkg_map.items():
-            if not isinstance(key, str) or "@" not in key:
-                continue
-            name, version = key.rsplit("@", 1)
-            if name and version:
-                packages.add((name, version))
-                if isinstance(meta, dict):
-                    res = meta.get("resolution")
-                    if isinstance(res, dict) and (
-                        "tarball" in res or "directory" in res or "commit" in res
-                    ):
-                        non_registry.add((name, version))
-    return packages, non_registry
+    # The first of several documents can hold only the configuration of pnpm.
+    if len(docs) > 1 and docs[0].get("importers") == {".": {}}:
+        docs = docs[1:]
+    entries = [entry for doc in docs for entry in _pnpm_package_entries(doc)]
+    return (
+        {(name, version) for name, version, _ in entries},
+        {(name, version) for name, version, meta in entries if _is_non_registry(meta)},
+    )
 
 
 def _fetch_json_with_retry(url: str, *, max_attempts: int = 3) -> Any | None:
@@ -740,7 +767,7 @@ def _fetch_json_with_retry(url: str, *, max_attempts: int = 3) -> Any | None:
         except urllib.error.HTTPError as error:
             if error.code < 500 or attempt == max_attempts - 1:
                 raise
-        except (urllib.error.URLError, json.JSONDecodeError, OSError):
+        except (json.JSONDecodeError, OSError):
             if attempt == max_attempts - 1:
                 return None
         time.sleep(0.5 * (attempt + 1))
@@ -764,6 +791,18 @@ def _fetch_npm_license(name: str, version: str) -> str | None:
     return None
 
 
+def _pnpm_report_entries(report: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """Return the name, version and license of each package in a pnpm license report."""
+    return [
+        (str(item.get("name", "")), str(version), str(expression))
+        for expression, items in sorted(report.items())
+        if isinstance(items, list)
+        for item in items
+        if isinstance(item, dict)
+        for version in item.get("versions") or []
+    ]
+
+
 def check_pnpm_project(
     root: Path,
     lock_file: str,
@@ -785,51 +824,23 @@ def check_pnpm_project(
     if not expected:
         return 0, [Finding("js", label, lock_file, "", "", "incomplete_inventory:empty_lockfile")]
 
-    try:
-        proc = subprocess.run(
-            ["mise", "exec", "--", "pnpm", "licenses", "list", "--json"],
-            cwd=project_dir,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=SUBPROCESS_TIMEOUT,
-        )
-        if proc.returncode != 0:
-            return len(expected), [
-                Finding(
-                    "js", label, lock_file, "", "", f"scanner_error:pnpm_exit_{proc.returncode}"
-                )
-            ]
-        report = json.loads(proc.stdout)
-        if observations is not None:
-            observations[lock_file] = report
-    except (subprocess.SubprocessError, json.JSONDecodeError, OSError) as error:
-        return len(expected), [
-            Finding("js", label, lock_file, "", "", f"scanner_error:{type(error).__name__}")
-        ]
-
+    command = ["mise", "exec", "--", "pnpm", "licenses", "list", "--json"]
+    report, failure = _json_report("pnpm", command, project_dir)
+    if failure:
+        return len(expected), [Finding("js", label, lock_file, "", "", failure)]
+    if observations is not None:
+        observations[lock_file] = report
     if not isinstance(report, dict) or not report:
         return len(expected), [
             Finding("js", label, lock_file, "", "", "incomplete_inventory:no_pnpm_results")
         ]
 
-    seen: set[tuple[str, str]] = set()
-    for lic_expr, items in sorted(report.items()):
-        if not isinstance(items, list):
-            continue
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            name = str(item.get("name", ""))
-            for ver in item.get("versions") or []:
-                version = str(ver)
-                seen.add((name, version))
-                accepted, reason = license_decision(
-                    "js", label, name, version, str(lic_expr), allowed, exceptions, decisions
-                )
-                if not accepted:
-                    findings.append(Finding("js", label, name, version, str(lic_expr), reason))
-
+    entries = _pnpm_report_entries(report)
+    for name, version, expression in entries:
+        findings += license_findings(
+            "js", label, name, version, expression, allowed, exceptions, decisions
+        )
+    seen = {(name, version) for name, version, _ in entries}
     for name, version in sorted(expected - seen):
         if (name, version) in non_registry:
             findings.append(
@@ -840,11 +851,9 @@ def check_pnpm_project(
         if fetched is None:
             findings.append(Finding("js", label, name, version, "", "missing"))
             continue
-        ok, reason = license_decision(
+        findings += license_findings(
             "js", label, name, version, fetched, allowed, exceptions, decisions
         )
-        if not ok:
-            findings.append(Finding("js", label, name, version, fetched, reason))
     return len(expected), findings
 
 
@@ -939,38 +948,105 @@ def _fetch_pypi_metadata(name: str, version: str) -> tuple[str, str]:
     return ("missing", "")
 
 
+def _is_named_package(pkg: Any) -> bool:
+    return (
+        isinstance(pkg, dict)
+        and isinstance(pkg.get("name"), str)
+        and isinstance(pkg.get("version"), str)
+        and bool(pkg["version"])
+    )
+
+
 def _parse_uv_lock(path: Path) -> tuple[list[tuple[str, str, str]], list[Finding]]:
     """Return (packages_with_source, guard_findings) preserving source identity for every entry."""
     raw = strict_files.read_regular(path, MAX_LOCK_BYTES)
     data = tomllib.loads(raw.decode("utf-8"))
     packages: list[tuple[str, str, str]] = []
     guard_findings: list[Finding] = []
-    for pkg in data.get("package", []):
-        if not isinstance(pkg, dict):
+    for pkg in filter(_is_named_package, data.get("package", [])):
+        name, version, source = (
+            normalize_python_name(pkg["name"]),
+            pkg["version"],
+            pkg.get("source"),
+        )
+        origin = source if isinstance(source, dict) else {}
+        if origin.get("virtual") == ".":
             continue
-        source = pkg.get("source")
-        if isinstance(source, dict) and source.get("virtual") == ".":
-            continue
-        name = pkg.get("name")
-        version = pkg.get("version")
-        if isinstance(name, str) and isinstance(version, str) and version:
-            norm = normalize_python_name(name)
-            registry = source.get("registry") if isinstance(source, dict) else None
-            if registry == PYPI_REGISTRY:
-                packages.append((norm, version, PYPI_REGISTRY))
-            else:
-                src_label = str(source) if source is not None else "missing_source"
-                guard_findings.append(
-                    Finding(
-                        "python",
-                        path.name,
-                        norm,
-                        version,
-                        src_label,
-                        "guard_violation:non_pypi_source",
-                    )
-                )
+        if origin.get("registry") == PYPI_REGISTRY:
+            packages.append((name, version, PYPI_REGISTRY))
+        else:
+            src_label = str(source) if source is not None else "missing_source"
+            guard_findings.append(
+                Finding("python", path.name, name, version, src_label, NON_PYPI_SOURCE)
+            )
     return packages, guard_findings
+
+
+def _logical_lines(raw: str) -> list[str]:
+    """Join continued lines. Remove empty lines and comments."""
+    lines: list[str] = []
+    current = ""
+    for line in raw.splitlines():
+        stripped = line.rstrip()
+        if stripped.endswith("\\"):
+            current += stripped[:-1].strip() + " "
+        else:
+            lines.append((current + stripped.strip()).strip())
+            current = ""
+    lines.append(current.strip())
+    return [line for line in lines if line and not line.startswith("#")]
+
+
+def _included_file(root: Path, rel_path: str, target: str) -> str | None:
+    """Return the repository path of an included file, or None if it is not in the repository."""
+    resolved = (root / PurePosixPath(rel_path).parent / target).resolve()
+    if not resolved.is_relative_to(root.resolve()) or not resolved.is_file():
+        return None
+    return resolved.relative_to(root.resolve()).as_posix()
+
+
+@dataclass
+class _Requirements:
+    """The collected pins, unpinned lines and guard findings of one requirements file."""
+
+    root: Path
+    rel_path: str
+    visited: set[str]
+    pins: list[tuple[str, str, str]] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+    guard_findings: list[Finding] = field(default_factory=list)
+
+    def reject(self, package: str, line: str, reason: str) -> None:
+        self.guard_findings.append(Finding("python", self.rel_path, package, "", line, reason))
+
+    def directive(self, line: str) -> None:
+        tokens = line.split()
+        if tokens[0] in {"-r", "--requirement"} and len(tokens) == 2:
+            self.include(tokens[1], line)
+        elif tokens[0] not in SAFE_REQ_DIRECTIVES:
+            self.reject(tokens[0], line, UNSUPPORTED_DIRECTIVE)
+
+    def include(self, target: str, line: str) -> None:
+        included = _included_file(self.root, self.rel_path, target)
+        if included is None:
+            self.reject(target, line, "guard_violation:unsupported_include")
+            return
+        pins, errors, guards = _parse_requirements_file(self.root, included, visited=self.visited)
+        self.pins += pins
+        self.errors += errors
+        self.guard_findings += guards
+
+    def requirement(self, line: str) -> None:
+        requirement = line.split(";", 1)[0].split(" --", 1)[0].strip()
+        match = REQ_PIN.match(requirement)
+        if any(option in line for option in SOURCE_OPTIONS):
+            self.reject(line.split()[0], line, UNSUPPORTED_DIRECTIVE)
+        elif " @ " in requirement:
+            self.reject(requirement.split(" @ ", 1)[0].strip(), requirement, NON_PYPI_SOURCE)
+        elif match:
+            self.pins.append((normalize_python_name(match.group(1)), match.group(2), PYPI_REGISTRY))
+        else:
+            self.errors.append(requirement)
 
 
 def _parse_requirements_file(
@@ -993,98 +1069,13 @@ def _parse_requirements_file(
             [Finding("python", rel_path, rel_path, "", "", "guard_violation:path_escape")],
         )
 
-    raw = strict_files.read_regular(full, MAX_LOCK_BYTES).decode("utf-8")
-    logical_lines: list[str] = []
-    current = ""
-    for line in raw.splitlines():
-        stripped = line.rstrip()
-        if stripped.endswith("\\"):
-            current += stripped[:-1].strip() + " "
-        else:
-            current += stripped.strip()
-            logical_lines.append(current.strip())
-            current = ""
-    if current.strip():
-        logical_lines.append(current.strip())
-
-    pins: list[tuple[str, str, str]] = []
-    errors: list[str] = []
-    guard_findings: list[Finding] = []
-    for line in logical_lines:
-        if not line or line.startswith("#"):
-            continue
+    parsed = _Requirements(root, rel_path, seen)
+    for line in _logical_lines(strict_files.read_regular(full, MAX_LOCK_BYTES).decode("utf-8")):
         if line.startswith("-"):
-            tokens = line.split()
-            directive = tokens[0]
-            if directive in {"-r", "--requirement"} and len(tokens) == 2:
-                target = (PurePosixPath(rel_path).parent / tokens[1]).as_posix()
-                inc_resolved = (root / target).resolve()
-                if not inc_resolved.is_relative_to(root.resolve()) or not inc_resolved.is_file():
-                    guard_findings.append(
-                        Finding(
-                            "python",
-                            rel_path,
-                            tokens[1],
-                            "",
-                            line,
-                            "guard_violation:unsupported_include",
-                        )
-                    )
-                    continue
-                inc_rel = inc_resolved.relative_to(root.resolve()).as_posix()
-                inc_pins, inc_errors, inc_guards = _parse_requirements_file(
-                    root, inc_rel, visited=seen
-                )
-                pins.extend(inc_pins)
-                errors.extend(inc_errors)
-                guard_findings.extend(inc_guards)
-                continue
-            if directive in SAFE_REQ_DIRECTIVES:
-                continue
-            guard_findings.append(
-                Finding(
-                    "python",
-                    rel_path,
-                    directive,
-                    "",
-                    line,
-                    "guard_violation:unsupported_directive",
-                )
-            )
-            continue
-        if " --index-url" in line or " --extra-index-url" in line or " --find-links" in line:
-            guard_findings.append(
-                Finding(
-                    "python",
-                    rel_path,
-                    line.split()[0],
-                    "",
-                    line,
-                    "guard_violation:unsupported_directive",
-                )
-            )
-            continue
-        requirement = (
-            REQ_MARKER_SPLIT.split(line, maxsplit=1)[0].split(" --", maxsplit=1)[0].strip()
-        )
-        if " @ " in requirement:
-            guard_findings.append(
-                Finding(
-                    "python",
-                    rel_path,
-                    requirement.split(" @ ", 1)[0].strip(),
-                    "",
-                    requirement,
-                    "guard_violation:non_pypi_source",
-                )
-            )
-            continue
-        match = REQ_PIN.match(requirement)
-        if match:
-            pins.append((normalize_python_name(match.group(1)), match.group(2), PYPI_REGISTRY))
+            parsed.directive(line)
         else:
-            errors.append(requirement)
-    return pins, errors, guard_findings
+            parsed.requirement(line)
+    return parsed.pins, parsed.errors, parsed.guard_findings
 
 
 def _is_allowed_ansible_import(module_name: str, local_module_utils: frozenset[str]) -> bool:
@@ -1150,22 +1141,33 @@ def _check_import_name(
         )
 
 
+def _is_test_path(rel: str) -> bool:
+    pure = PurePosixPath(rel)
+    return (
+        pure.name.startswith("test_")
+        or pure.name.endswith("_test.py")
+        or not {"tests", "testdata"}.isdisjoint(pure.parts)
+    )
+
+
+def _imported_names(node: ast.AST) -> list[str]:
+    """Return the module names that a syntax node imports."""
+    if isinstance(node, ast.Import):
+        return [alias.name for alias in node.names]
+    if isinstance(node, ast.ImportFrom) and node.module:
+        return [node.module]
+    dynamic = _dynamic_import_target(node) if isinstance(node, ast.Call) else None
+    return [] if dynamic is None else [dynamic]
+
+
 def check_python_import_guards(root: Path, rel_paths: list[str] | None = None) -> list[Finding]:
     """Guards 3 & 4: enforce Ansible BSD-only and barman/psycopg non-import boundaries."""
     paths = rel_paths if rel_paths is not None else tracked_files(root, ":(glob)**/*.py")
     all_paths = set(paths)
     findings: list[Finding] = []
     for rel in paths:
-        pure = PurePosixPath(rel)
-        if (
-            pure.name.startswith("test_")
-            or pure.name.endswith("_test.py")
-            or "tests" in pure.parts
-            or "testdata" in pure.parts
-        ):
-            continue
         full = root / rel
-        if not full.is_file():
+        if _is_test_path(rel) or not full.is_file():
             continue
         try:
             tree = ast.parse(full.read_text(encoding="utf-8"), filename=rel)
@@ -1173,16 +1175,38 @@ def check_python_import_guards(root: Path, rel_paths: list[str] | None = None) -
             continue
         local_utils = _role_module_utils(rel, all_paths)
         for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    _check_import_name(rel, alias.name, local_utils, findings)
-            elif isinstance(node, ast.ImportFrom) and node.module:
-                _check_import_name(rel, node.module, local_utils, findings)
-            elif isinstance(node, ast.Call):
-                dynamic = _dynamic_import_target(node)
-                if dynamic is not None:
-                    _check_import_name(rel, dynamic, local_utils, findings)
+            for name in _imported_names(node):
+                _check_import_name(rel, name, local_utils, findings)
     return findings
+
+
+def _python_pin_findings(
+    source: str,
+    name: str,
+    version: str,
+    cache: dict[tuple[str, str], tuple[str, str]],
+    allowed: frozenset[str],
+    exceptions: Exceptions,
+    *,
+    fetch_metadata: bool,
+    decisions: list[dict[str, Any]] | None,
+) -> list[Finding]:
+    """Decide one pinned PyPI package from its override or its metadata."""
+    override = exceptions.overrides.get(("python", name, version))
+    if override is not None:
+        return license_findings(
+            "python", source, name, version, override, allowed, exceptions, decisions
+        )
+    key = (name, version)
+    if key not in cache:
+        cache[key] = _fetch_pypi_metadata(name, version) if fetch_metadata else ("missing", "")
+    kind, value = cache[key]
+    if not _is_excepted(exceptions, "python", source, name, version, value):
+        if kind == "missing":
+            return [Finding("python", source, name, version, value, "missing")]
+        if kind == "classifier":
+            return [Finding("python", source, name, version, value, "unsupported_metadata")]
+    return license_findings("python", source, name, version, value, allowed, exceptions, decisions)
 
 
 def check_python_sources(
@@ -1195,179 +1219,146 @@ def check_python_sources(
     decisions: list[dict[str, Any]] | None = None,
 ) -> tuple[int, list[Finding]]:
     """Check all Python lockfiles and pinned requirement files."""
-    local_meta = local_python_metadata()
-    cache: dict[tuple[str, str], tuple[str, str]] = dict(local_meta)
+    cache = dict(local_python_metadata())
     findings: list[Finding] = []
     total_entries = 0
 
     for source in sources:
-        path = root / source
+        unpinned: list[str] = []
         try:
-            if source.endswith("uv.lock"):
-                pins, guard_findings = _parse_uv_lock(path)
-                findings.extend(guard_findings)
-                unpinned: list[str] = []
+            if source.endswith(UV_LOCK):
+                pins, guard_findings = _parse_uv_lock(root / source)
             else:
                 pins, unpinned, guard_findings = _parse_requirements_file(root, source)
-                findings.extend(guard_findings)
-        except (OSError, ValueError, tomllib.TOMLDecodeError) as error:
+        except (OSError, ValueError) as error:
             findings.append(
                 Finding("python", source, source, "", "", f"scanner_error:{type(error).__name__}")
             )
             continue
+        findings += guard_findings
         if not pins and not unpinned and not guard_findings:
             findings.append(
                 Finding("python", source, source, "", "", "incomplete_inventory:empty_file")
             )
-            continue
-        for bad in unpinned:
-            findings.append(Finding("python", source, bad, "", "", "incomplete_inventory:unpinned"))
+        findings += [
+            Finding("python", source, bad, "", "", "incomplete_inventory:unpinned")
+            for bad in unpinned
+        ]
+        total_entries += len(pins)
         for name, version, origin in pins:
-            total_entries += 1
             if origin != PYPI_REGISTRY:
-                findings.append(
-                    Finding(
-                        "python", source, name, version, origin, "guard_violation:non_pypi_source"
-                    )
-                )
+                findings.append(Finding("python", source, name, version, origin, NON_PYPI_SOURCE))
                 continue
-            override = exceptions.overrides.get(("python", name, version))
-            if override is not None:
-                ok, reason = license_decision(
-                    "python", source, name, version, override, allowed, exceptions, decisions
-                )
-                if not ok:
-                    findings.append(Finding("python", source, name, version, override, reason))
-                continue
-            key = (name, version)
-            if key not in cache:
-                cache[key] = (
-                    _fetch_pypi_metadata(name, version) if fetch_metadata else ("missing", "")
-                )
-            kind, value = cache[key]
-            if _is_excepted(exceptions, "python", source, name, version, value):
-                license_decision(
-                    "python", source, name, version, value, allowed, exceptions, decisions
-                )
-                continue
-            if kind == "missing":
-                findings.append(Finding("python", source, name, version, value, "missing"))
-            elif kind == "classifier":
-                findings.append(
-                    Finding("python", source, name, version, value, "unsupported_metadata")
-                )
-            else:
-                ok, reason = license_decision(
-                    "python", source, name, version, value, allowed, exceptions, decisions
-                )
-                if not ok:
-                    findings.append(Finding("python", source, name, version, value, reason))
+            findings += _python_pin_findings(
+                source,
+                name,
+                version,
+                cache,
+                allowed,
+                exceptions,
+                fetch_metadata=fetch_metadata,
+                decisions=decisions,
+            )
     return total_entries, findings
 
 
-def run_check(
-    root: Path,
-    policy_path: Path,
-    *,
-    exceptions_path: Path | None = EXCEPTIONS_PATH,
-    ecosystem: str = "all",
-    download_go: bool = False,
-    fetch_metadata: bool = False,
-    verify_policy_digest: bool = True,
-    guards_only: bool = False,
-) -> dict[str, Any]:
-    """Run license checks and IP guards across selected ecosystems."""
-    if guards_only:
-        findings = check_python_import_guards(root) + check_manifest_coverage(root)
-        findings.sort(
-            key=lambda f: (f.ecosystem, f.reason, f.license, f.package, f.version, f.root)
-        )
-        return {
-            "policy": str(policy_path),
-            "allowed_count": 0,
-            "roots": {"go": [], "js": [], "python": [], "cargo": []},
-            "checked": {"go": 0, "js": 0, "python": 0, "cargo": 0},
-            "finding_count": len(findings),
-            "findings": [asdict(f) for f in findings],
-        }
-    expected = POLICY_SHA256 if verify_policy_digest else None
-    allowed = load_allowlist(policy_path, expected_sha256=expected)
-    exceptions = load_exceptions(exceptions_path)
-    findings = check_manifest_coverage(root) if ecosystem == "all" else []
-    counts: dict[str, int] = {"go": 0, "js": 0, "python": 0, "cargo": 0}
-    roots: dict[str, list[str]] = {"go": [], "js": [], "python": [], "cargo": []}
-    decisions: list[dict[str, Any]] = []
-    observations: dict[str, Any] = {}
+@dataclass
+class Scan:
+    """The policy, the options and the collected results of one license check."""
 
-    if ecosystem in {"all", "cargo"}:
-        paths = tracked_files(root, ":(glob)**/Cargo.toml", ":(glob)**/Cargo.lock")
-        roots["cargo"] = paths
+    root: Path
+    allowed: frozenset[str]
+    exceptions: Exceptions
+    download_go: bool
+    fetch_metadata: bool
+    findings: list[Finding] = field(default_factory=list)
+    counts: dict[str, int] = field(default_factory=lambda: dict.fromkeys(ECOSYSTEMS, 0))
+    roots: dict[str, list[str]] = field(default_factory=lambda: {eco: [] for eco in ECOSYSTEMS})
+    decisions: list[dict[str, Any]] = field(default_factory=list)
+    observations: dict[str, Any] = field(default_factory=dict)
+
+    def add(self, ecosystem: str, result: tuple[int, list[Finding]]) -> None:
+        count, findings = result
+        self.counts[ecosystem] += count
+        self.findings += findings
+
+    def cargo(self) -> None:
+        paths = tracked_files(self.root, ":(glob)**/Cargo.toml", ":(glob)**/Cargo.lock")
+        self.roots["cargo"] = paths
         for manifest in paths:
             if PurePosixPath(manifest).name != "Cargo.toml":
                 continue
             if str(PurePosixPath(manifest).with_name("Cargo.lock")) not in paths:
                 raise ValueError(f"cargo_inventory_missing_lock:{manifest}")
-            count, cargo_findings = check_cargo_project(
-                root, manifest, allowed, exceptions, decisions
+            result = check_cargo_project(
+                self.root, manifest, self.allowed, self.exceptions, self.decisions
             )
-            counts["cargo"] += count
-            findings.extend(cargo_findings)
+            self.add("cargo", result)
 
-    if ecosystem in {"all", "go"}:
-        go_mods = discover_go_modules(root)
-        roots["go"] = go_mods
+    def go(self) -> None:
+        go_mods = discover_go_modules(self.root)
+        self.roots["go"] = go_mods
         for mod_file in go_mods:
-            count, mod_findings = check_go_module(
-                root,
+            result = check_go_module(
+                self.root,
                 mod_file,
                 go_mods,
-                allowed,
-                exceptions,
-                download=download_go,
-                decisions=decisions,
-                observations=observations,
+                self.allowed,
+                self.exceptions,
+                download=self.download_go,
+                decisions=self.decisions,
+                observations=self.observations,
             )
-            counts["go"] += count
-            findings.extend(mod_findings)
+            self.add("go", result)
 
-    if ecosystem in {"all", "js"}:
-        pnpm_locks, npm_locks = discover_js_projects(root)
-        roots["js"] = pnpm_locks + npm_locks
+    def js(self) -> None:
+        pnpm_locks, npm_locks = discover_js_projects(self.root)
+        self.roots["js"] = pnpm_locks + npm_locks
         for lock_file in pnpm_locks:
-            count, js_findings = check_pnpm_project(
-                root,
+            result = check_pnpm_project(
+                self.root,
                 lock_file,
-                allowed,
-                exceptions,
-                fetch_metadata=fetch_metadata,
-                decisions=decisions,
-                observations=observations,
+                self.allowed,
+                self.exceptions,
+                fetch_metadata=self.fetch_metadata,
+                decisions=self.decisions,
+                observations=self.observations,
             )
-            counts["js"] += count
-            findings.extend(js_findings)
+            self.add("js", result)
         for lock_file in npm_locks:
-            count, js_findings = check_npm_lock(
-                root, lock_file, allowed, exceptions, decisions=decisions
+            result = check_npm_lock(
+                self.root, lock_file, self.allowed, self.exceptions, decisions=self.decisions
             )
-            counts["js"] += count
-            findings.extend(js_findings)
+            self.add("js", result)
 
-    if ecosystem in {"all", "python"}:
-        py_sources = discover_python_sources(root)
-        roots["python"] = py_sources
-        count, py_findings = check_python_sources(
-            root,
-            py_sources,
-            allowed,
-            exceptions,
-            fetch_metadata=fetch_metadata,
-            decisions=decisions,
+    def python(self) -> None:
+        sources = discover_python_sources(self.root)
+        self.roots["python"] = sources
+        result = check_python_sources(
+            self.root,
+            sources,
+            self.allowed,
+            self.exceptions,
+            fetch_metadata=self.fetch_metadata,
+            decisions=self.decisions,
         )
-        counts["python"] += count
-        findings.extend(py_findings)
-        findings.extend(check_python_import_guards(root))
+        self.add("python", result)
+        self.findings += check_python_import_guards(self.root)
 
-    findings.sort(key=lambda f: (f.ecosystem, f.reason, f.license, f.package, f.version, f.root))
+
+def _sort_key(finding: Finding) -> tuple[str, ...]:
+    return (
+        finding.ecosystem,
+        finding.reason,
+        finding.license,
+        finding.package,
+        finding.version,
+        finding.root,
+    )
+
+
+def _reject_decisions(findings: list[Finding], decisions: list[dict[str, Any]]) -> None:
+    """Mark the decisions that a finding rejects. Add a decision for each other finding."""
     for finding in findings:
         matching = [
             d
@@ -1387,6 +1378,13 @@ def run_check(
                     "decision": "rejected",
                 }
             )
+
+
+def _file_sha256(path: Path, max_bytes: int) -> str:
+    return hashlib.sha256(strict_files.read_regular(path, max_bytes)).hexdigest()
+
+
+def _source_revision(root: Path) -> str | None:
     revision = subprocess.run(
         ["git", "rev-parse", "HEAD"],
         cwd=root,
@@ -1395,31 +1393,64 @@ def run_check(
         timeout=SUBPROCESS_TIMEOUT,
         check=False,
     )
-    inputs = {
-        name: hashlib.sha256(strict_files.read_regular(root / name, MAX_LOCK_BYTES)).hexdigest()
-        for names in roots.values()
-        for name in names
-        if (root / name).is_file()
-    }
+    return revision.stdout.strip() if revision.returncode == 0 else None
+
+
+def run_check(
+    root: Path,
+    policy_path: Path,
+    *,
+    exceptions_path: Path | None = EXCEPTIONS_PATH,
+    ecosystem: str = "all",
+    download_go: bool = False,
+    fetch_metadata: bool = False,
+    verify_policy_digest: bool = True,
+    guards_only: bool = False,
+) -> dict[str, Any]:
+    """Run license checks and IP guards across selected ecosystems."""
+    if guards_only:
+        guards = check_python_import_guards(root) + check_manifest_coverage(root)
+        return {
+            "policy": str(policy_path),
+            "allowed_count": 0,
+            "roots": {eco: [] for eco in ECOSYSTEMS},
+            "checked": dict.fromkeys(ECOSYSTEMS, 0),
+            "finding_count": len(guards),
+            "findings": [asdict(f) for f in sorted(guards, key=_sort_key)],
+        }
+    allowed = load_allowlist(
+        policy_path, expected_sha256=POLICY_SHA256 if verify_policy_digest else None
+    )
+    scan = Scan(root, allowed, load_exceptions(exceptions_path), download_go, fetch_metadata)
+    if ecosystem == "all":
+        scan.findings += check_manifest_coverage(root)
+    steps = {"cargo": scan.cargo, "go": scan.go, "js": scan.js, "python": scan.python}
+    for name, step in steps.items():
+        if ecosystem in {"all", name}:
+            step()
+
+    scan.findings.sort(key=_sort_key)
+    _reject_decisions(scan.findings, scan.decisions)
     return {
         "policy": str(policy_path),
-        "policy_sha256": hashlib.sha256(
-            strict_files.read_regular(policy_path, MAX_POLICY_BYTES)
-        ).hexdigest(),
-        "exceptions_sha256": hashlib.sha256(
-            strict_files.read_regular(exceptions_path, MAX_POLICY_BYTES)
-        ).hexdigest()
+        "policy_sha256": _file_sha256(policy_path, MAX_POLICY_BYTES),
+        "exceptions_sha256": _file_sha256(exceptions_path, MAX_POLICY_BYTES)
         if exceptions_path and exceptions_path.is_file()
         else None,
-        "source_revision": revision.stdout.strip() if revision.returncode == 0 else None,
-        "inputs": inputs,
-        "decisions": decisions,
-        "observations": observations,
+        "source_revision": _source_revision(root),
+        "inputs": {
+            name: _file_sha256(root / name, MAX_LOCK_BYTES)
+            for names in scan.roots.values()
+            for name in names
+            if (root / name).is_file()
+        },
+        "decisions": scan.decisions,
+        "observations": scan.observations,
         "allowed_count": len(allowed),
-        "roots": roots,
-        "checked": counts,
-        "finding_count": len(findings),
-        "findings": [asdict(f) for f in findings],
+        "roots": scan.roots,
+        "checked": scan.counts,
+        "finding_count": len(scan.findings),
+        "findings": [asdict(f) for f in scan.findings],
     }
 
 

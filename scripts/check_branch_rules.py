@@ -35,6 +35,29 @@ def load(path: Path) -> dict[str, Any]:
     return parse_declaration(path.read_text())
 
 
+def check_declared_checks(name: str, checks: Any) -> None:
+    if not isinstance(checks, list) or not checks:
+        raise ValueError(f"Branch {name} has no required checks.")
+    for check in checks:
+        if not isinstance(check, dict) or set(check) != CHECK_KEYS:
+            raise ValueError(f"Branch {name} has an invalid check.")
+        if not all(isinstance(value, str) and value for value in check.values()):
+            raise ValueError(f"Branch {name} has an invalid check value.")
+    if len({check["context"] for check in checks}) != len(checks):
+        raise ValueError(f"Branch {name} repeats a required check.")
+
+
+def check_declared_branch(name: str, branch: Any) -> None:
+    if not isinstance(branch, dict) or set(branch) - {"merge_methods"} != BRANCH_KEYS:
+        raise ValueError(f"Branch {name} has invalid keys.")
+    if type(branch["strict"]) is not bool or type(branch["non_fast_forward"]) is not bool:
+        raise ValueError(f"Branch {name} has an invalid flag.")
+    methods = branch.get("merge_methods", ["merge"])
+    if not isinstance(methods, list) or not methods or not set(methods) <= MERGE_METHODS:
+        raise ValueError(f"Branch {name} has invalid merge methods.")
+    check_declared_checks(name, branch["checks"])
+
+
 def parse_declaration(source: str) -> dict[str, Any]:
     """Accept only the closed declaration shape, so a typo cannot disable a rule."""
     data = json.loads(source)
@@ -43,23 +66,7 @@ def parse_declaration(source: str) -> dict[str, Any]:
     if type(data["app_id"]) is not int or not isinstance(data["branches"], dict):
         raise ValueError("The declaration has an invalid app_id or branches value.")
     for name, branch in data["branches"].items():
-        if not isinstance(branch, dict) or set(branch) - {"merge_methods"} != BRANCH_KEYS:
-            raise ValueError(f"Branch {name} has invalid keys.")
-        if type(branch["strict"]) is not bool or type(branch["non_fast_forward"]) is not bool:
-            raise ValueError(f"Branch {name} has an invalid flag.")
-        methods = branch.get("merge_methods", ["merge"])
-        if not isinstance(methods, list) or not methods or not set(methods) <= MERGE_METHODS:
-            raise ValueError(f"Branch {name} has invalid merge methods.")
-        checks = branch["checks"]
-        if not isinstance(checks, list) or not checks:
-            raise ValueError(f"Branch {name} has no required checks.")
-        for check in checks:
-            if not isinstance(check, dict) or set(check) != CHECK_KEYS:
-                raise ValueError(f"Branch {name} has an invalid check.")
-            if not all(isinstance(value, str) and value for value in check.values()):
-                raise ValueError(f"Branch {name} has an invalid check value.")
-        if len({check["context"] for check in checks}) != len(checks):
-            raise ValueError(f"Branch {name} repeats a required check.")
+        check_declared_branch(name, branch)
     return data
 
 
@@ -99,36 +106,36 @@ def runs_on_pull_request(triggers: dict[Any, Any], branch: str) -> bool:
     return "branches" not in settings or branch in settings["branches"]
 
 
+def check_errors(name: str, check: dict[str, str], workflows: Path) -> list[str]:
+    """Return the errors of one required check of one branch."""
+    path = workflows / check["workflow"]
+    if not path.is_file():
+        return [f"{name}: {check['workflow']} is missing."]
+    errors = []
+    data = yaml.safe_load(path.read_text())
+    # PyYAML reads the unquoted key "on" as the boolean True.
+    triggers = data.get(True) or {}
+    if not runs_on_pull_request(triggers, name):
+        errors.append(f"{name}: {check['workflow']} does not run on pull_request for {name}.")
+    job = (data.get("jobs") or {}).get(check["job"])
+    if not isinstance(job, dict):
+        return [*errors, f"{name}: {check['workflow']} has no job {check['job']}."]
+    source = f"{name}: job {check['job']} in {check['workflow']}"
+    if not reports(check["job"], job, check["context"]):
+        errors.append(f"{source} does not report {check['context']}.")
+    if job.get("continue-on-error"):
+        errors.append(f"{source} can fail without failing.")
+    return errors
+
+
 def workflow_errors(rules: dict[str, Any], workflows: Path) -> list[str]:
     """Each required check needs a real job that runs on every event the branch gates."""
-    errors = []
-    for name, branch in rules["branches"].items():
-        for check in branch["checks"]:
-            path = workflows / check["workflow"]
-            if not path.is_file():
-                errors.append(f"{name}: {check['workflow']} is missing.")
-                continue
-            data = yaml.safe_load(path.read_text())
-            # PyYAML reads the unquoted key "on" as the boolean True.
-            triggers = data.get(True) or {}
-            if not runs_on_pull_request(triggers, name):
-                errors.append(
-                    f"{name}: {check['workflow']} does not run on pull_request for {name}."
-                )
-            job = (data.get("jobs") or {}).get(check["job"])
-            if not isinstance(job, dict):
-                errors.append(f"{name}: {check['workflow']} has no job {check['job']}.")
-                continue
-            if not reports(check["job"], job, check["context"]):
-                errors.append(
-                    f"{name}: job {check['job']} in {check['workflow']} "
-                    f"does not report {check['context']}."
-                )
-            if job.get("continue-on-error"):
-                errors.append(
-                    f"{name}: job {check['job']} in {check['workflow']} can fail without failing."
-                )
-    return errors
+    return [
+        error
+        for name, branch in rules["branches"].items()
+        for check in branch["checks"]
+        for error in check_errors(name, check, workflows)
+    ]
 
 
 def merge_method_errors(name: str, branch: dict[str, Any], active: Any) -> list[str]:
@@ -147,51 +154,61 @@ def merge_method_errors(name: str, branch: dict[str, Any], active: Any) -> list[
     ]
 
 
+def well_formed(rule: Any) -> bool:
+    """Report whether a rule has the fields that the comparison reads."""
+    if not isinstance(rule, dict) or not isinstance(rule.get("type"), str):
+        return False
+    if rule["type"] != "required_status_checks":
+        return True
+    parameters = rule.get("parameters")
+    checks = parameters.get("required_status_checks") if isinstance(parameters, dict) else None
+    return isinstance(checks, list) and all(
+        isinstance(check, dict) and isinstance(check.get("context"), str) for check in checks
+    )
+
+
+def context_errors(
+    name: str, declared: list[str], app_id: int, settings: list[dict[str, Any]]
+) -> list[str]:
+    """Compare the live required checks and their apps with the declared checks."""
+    contexts: dict[str, set[Any]] = {}
+    for parameters in settings:
+        for check in parameters["required_status_checks"]:
+            contexts.setdefault(check["context"], set()).add(check.get("integration_id"))
+    return [
+        *(f"{name}: required check {c} is missing." for c in declared if c not in contexts),
+        *(f"{name}: required check {c} is not declared." for c in contexts if c not in declared),
+        *(
+            f"{name}: required check {c} is not bound to app {app_id}."
+            for c, apps in contexts.items()
+            if apps != {app_id}
+        ),
+    ]
+
+
 def branch_live_errors(
     name: str,
     branch: dict[str, Any],
     app_id: int,
     active: Any,
 ) -> list[str]:
-    if not isinstance(active, list) or not all(
-        isinstance(rule, dict) and isinstance(rule.get("type"), str) for rule in active
-    ):
+    if not isinstance(active, list) or not all(well_formed(rule) for rule in active):
         return [f"{name}: GitHub returned malformed rules."]
-    contexts: dict[str, set[Any]] = {}
-    strict = False
-    queued = False
-    for rule in active:
-        if rule["type"] == "required_status_checks":
-            parameters = rule.get("parameters")
-            if not isinstance(parameters, dict) or not isinstance(
-                parameters.get("required_status_checks"), list
-            ):
-                return [f"{name}: GitHub returned malformed rules."]
-            strict = strict or parameters.get("strict_required_status_checks_policy") is True
-            for check in parameters["required_status_checks"]:
-                if not isinstance(check, dict) or not isinstance(check.get("context"), str):
-                    return [f"{name}: GitHub returned malformed rules."]
-                contexts.setdefault(check["context"], set()).add(check.get("integration_id"))
-        elif rule["type"] == "merge_queue":
-            queued = True
-    errors = []
-    declared = [check["context"] for check in branch["checks"]]
-    errors += [f"{name}: required check {c} is missing." for c in declared if c not in contexts]
-    errors += [
-        f"{name}: required check {c} is not declared." for c in contexts if c not in declared
-    ]
-    errors += [
-        f"{name}: required check {c} is not bound to app {app_id}."
-        for c, apps in contexts.items()
-        if apps != {app_id}
-    ]
+    types = {rule["type"] for rule in active}
+    settings = [rule["parameters"] for rule in active if rule["type"] == "required_status_checks"]
+    errors = context_errors(
+        name, [check["context"] for check in branch["checks"]], app_id, settings
+    )
+    strict = any(
+        parameters.get("strict_required_status_checks_policy") is True for parameters in settings
+    )
     if strict != branch["strict"]:
         errors.append(
             f"{name}: strict checks are {strict}, but the declaration says {branch['strict']}."
         )
-    if queued:
+    if "merge_queue" in types:
         errors.append(f"{name}: this repository uses no merge queue.")
-    blocked = any(rule["type"] == "non_fast_forward" for rule in active)
+    blocked = "non_fast_forward" in types
     if blocked != branch["non_fast_forward"]:
         errors.append(
             f"{name}: the force-push block is {blocked}, "
